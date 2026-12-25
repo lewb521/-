@@ -166,6 +166,27 @@ img{max-width:100%;display:block}
 .daily-quote{padding:18px 6px;text-align:center}
 .daily-quote .dq-text{font-size:14px;line-height:1.7;color:var(--text2);font-style:italic}
 .daily-quote .dq-author{font-size:12px;color:var(--text3);margin-top:9px}
+/* ===== CHECKIN（签到） ===== */
+@font-face{font-family:'BBCheckin';src:url(checkin-font.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
+.checkin-entry{display:flex;align-items:center;gap:12px;width:100%;padding:16px 18px;margin-bottom:24px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);text-align:left;transition:transform var(--dur-2) var(--ease-out)}
+.checkin-entry:active{transform:scale(.98)}
+.checkin-entry svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.checkin-entry .ce-label{font-size:16px;font-weight:700}
+.checkin-entry .ce-hint{font-size:12px;color:var(--text2);margin-left:auto;font-weight:500}
+.page-checkin{padding-bottom:calc(var(--safe) + 30px)}
+.checkin-wrap{text-align:center}
+#checkinCanvas{width:100%;max-width:360px;height:auto;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.12);background:#fafafa}
+.checkin-done{font-size:13px;color:var(--text2);margin-top:14px}
+.checkin-actions{display:flex;gap:10px;margin-top:16px}
+.checkin-btn{flex:1;height:48px;border-radius:12px;font-size:15px;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--text);transition:transform var(--dur-2) var(--ease-out)}
+.checkin-btn:active{transform:scale(.96)}
+.checkin-btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.checkin-btn.ghost{flex:.7;color:var(--text2)}
+.checkin-locked{text-align:center;padding:70px 24px 0}
+.ck-lock-title{font-size:22px;font-weight:800;margin-bottom:14px}
+.ck-lock-text{font-size:14px;line-height:1.8;color:var(--text2);margin-bottom:28px}
+.checkin-locked .checkin-btn{width:100%;max-width:300px}
+
 
 /* ===== SETTINGS ===== */
 .settings-title{font-size:25px;font-weight:800;margin-bottom:22px;padding-top:4px;letter-spacing:-.3px}
@@ -637,9 +658,40 @@ img{max-width:100%;display:block}
       <div class="stat-item"><div class="stat-num" id="statDays">0</div><div class="stat-label">学习天数</div></div>
     </div>
 
+    <button class="checkin-entry" onclick="openCheckin()">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="3"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><polyline points="9 15.5 11.5 18 15.5 13.5"/></svg>
+      <span class="ce-label">签到打卡</span>
+      <span class="ce-hint" id="checkinHint">前进学 1 个新词即可签到</span>
+    </button>
+
     <div class="daily-quote">
       <div class="dq-text" id="dailyQuote"></div>
       <div class="dq-author" id="dailyAuthor"></div>
+    </div>
+  </div>
+
+  <!-- CHECKIN（签到打卡） -->
+  <div class="page page-checkin" id="pageCheckin">
+    <div class="learn-header">
+      <button class="learn-back" onclick="closeCheckin()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="learn-title">签到</div>
+    </div>
+    <div class="checkin-wrap" id="checkinCardWrap">
+      <canvas id="checkinCanvas" width="1080" height="1440"></canvas>
+      <div class="checkin-done" id="checkinDoneTag" style="display:none">今日已签到 · 卡片数字为签到时记录</div>
+      <div class="checkin-actions">
+        <button class="checkin-btn primary" onclick="saveCheckinCard()">保存图片</button>
+        <button class="checkin-btn" onclick="document.getElementById('checkinBgFile').click()">换背景</button>
+        <button class="checkin-btn ghost" onclick="resetCheckinBg()">恢复默认</button>
+      </div>
+      <input type="file" id="checkinBgFile" accept="image/*" style="display:none" onchange="onCheckinBg(event)">
+    </div>
+    <div class="checkin-locked" id="checkinLocked" style="display:none">
+      <div class="ck-lock-title">今天还没签到</div>
+      <div class="ck-lock-text" id="checkinLockedText">今天还没在前进页学新单词，去学一个再来签到。</div>
+      <button class="checkin-btn primary" onclick="goForwardFromCheckin()">去前进学单词</button>
     </div>
   </div>
 
@@ -934,7 +986,7 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{}}}
+function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:''}}
 let S=loadS();
 function loadS(){
   try{
@@ -1083,6 +1135,296 @@ function refreshHome(){
   let qi=new Date().getDate()%quotes.length;
   setText('dailyQuote','"'+quotes[qi].text+'"');
   setText('dailyAuthor','— '+quotes[qi].author);
+  updateCheckinHint();
+}
+
+
+// ===================== 签到（打卡卡片） =====================
+// 门槛：今天在前进页至少学 1 个新单词。S.today[日期][阶段] 只在 markWord 里累计，
+// 而 markWord 只在前进模式（非温故）学到真正的新词时调用，所以当日计数就是
+// “今天前进学的新词数”，不用另加字段；历史天数 = Object.keys(S.today).length，
+// 即“有新词入账的天数”，与首页“学习天数”同一口径，历史数据已在，不用补记。
+// 卡片是 3:4（1080×1440）的 canvas：默认纯色背景 #fafafa（与应用浅色底一致；
+// 卡片本身是黑白海报，深色模式下也保持浅色），只画用户要的内容：不白背 logo、
+// 日期、今日背诵量、历史背诵量、总背诵天数、主页励志语录（与首页同一天同一句）。
+// 渲染只有一条路径：页面上直接展示这块 canvas，保存时从同一块 canvas 导出，
+// 不会出现预览与导出长得不一样。字体为阿里巴巴普惠体粗体子集（checkin-font.woff2，
+// 随安装包内置，离线可用）；加载失败时回落系统粗体。
+// 签到快照：签到成功时把当时的数字冻结进 S.checkin（一天一次），当天重复进入
+// 直接显示这张已生成的卡片，之后再学的新词不会改动它。
+const CHECKIN_W=1080,CHECKIN_H=1440;
+const CHECKIN_FONT='"BBCheckin","Alibaba PuHuiTi 3.0","Noto Sans SC",sans-serif';
+const CHECKIN_BG='#fafafa'; // 默认纯色背景（浅色留白、黑字）
+let checkinSnap=null; // 本次展示的卡片快照（签到时冻结的数字）
+let checkinFontOK=false; // 子集字体是否成功加载（失败则回落系统粗体）
+function todayFwdCount(){let td=getToday(),n=0;if(S.today[td])for(let k in S.today[td])n+=Number(S.today[td][k])||0;return n}
+function totalLearned(){let t=0;for(let st in S.learned)t+=Object.keys(S.learned[st]).length;return t}
+function totalDays(){return Object.keys(S.today).length}
+function todayQuote(){return quotes[new Date().getDate()%quotes.length]}
+function checkinDateStr(d){const w=['日','一','二','三','四','五','六'][d.getDay()];return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+w}
+// 签到状态：done=今日已签到（带快照），ok=满足门槛可以签，locked=今天前进还没学新词
+function checkinStatus(){
+  if(S.checkin&&S.checkin.date===getToday())return{state:'done',snap:S.checkin};
+  const n=todayFwdCount();
+  if(n<1)return{state:'locked',today:0};
+  return{state:'ok',today:n,total:totalLearned(),days:totalDays(),quote:todayQuote()};
+}
+function recordCheckin(){
+  const st=checkinStatus();
+  if(st.state!=='ok')return st;
+  S.checkin={date:getToday(),dateStr:checkinDateStr(new Date()),today:st.today,total:st.total,days:st.days,qi:new Date().getDate()%quotes.length};
+  saveS();
+  return{state:'done',snap:S.checkin};
+}
+function updateCheckinHint(){
+  const el=document.getElementById('checkinHint');if(!el)return;
+  if(S.checkin&&S.checkin.date===getToday()){el.textContent='今日已签到';return}
+  const n=todayFwdCount();
+  el.textContent=n>=1?('今天已学 '+n+' 词，可以签到'):'前进学 1 个新词即可签到';
+}
+function openCheckin(){
+  if(pgBusy)return;
+  pgBusy=true;curPage='checkin';showNav(false);
+  const st=checkinStatus();
+  const wrap=document.getElementById('checkinCardWrap');
+  const locked=document.getElementById('checkinLocked');
+  const doneTag=document.getElementById('checkinDoneTag');
+  if(st.state==='locked'){
+    if(wrap)wrap.style.display='none';
+    if(locked){locked.style.display='';setText('checkinLockedText','今天在前进页学了 0 个新单词，先去学 1 个再来签到。')}
+    if(doneTag)doneTag.style.display='none';
+    checkinSnap=null;
+  }else{
+    const res=st.state==='ok'?recordCheckin():st;
+    checkinSnap=res.snap||null;
+    if(wrap)wrap.style.display='';
+    if(locked)locked.style.display='none';
+    if(doneTag)doneTag.style.display=(st.state==='done')?'':'none';
+    if(checkinSnap)drawCheckinCard(checkinSnap);
+  }
+  switchPage(document.querySelector('.page.active'),'pageCheckin');
+}
+function closeCheckin(){
+  if(pgBusy)return;
+  pgBusy=true;curPage='home';showNav(true);setNavActive('home');
+  switchPage(document.querySelector('.page.active'),'pageHome');
+  refreshHome();refreshProf();
+}
+// 门槛未满足时去前进：与温故入口 openLearned 同一写法（先渲染再切页，不用定时器等过渡）
+function goForwardFromCheckin(){
+  if(entryBusy||pgBusy)return;
+  const list=getAvail(S.stage);
+  if(!list.length){toast('当前阶段已经学完啦 🎉');return}
+  shuffle(list); // 与前进随机一致：每次进入把剩余未学词洗牌
+  entryBusy=true;pgBusy=true;curPage='learn';showNav(false);
+  beginForward(list);
+  switchPage(document.querySelector('.page.active'),'pageFlash');
+}
+function loadImg(src){
+  return new Promise(function(res){
+    const im=new Image();
+    im.onload=function(){res(im)};
+    im.onerror=function(){res(null)};
+    im.src=src;
+  });
+}
+function loadCheckinFont(){
+  // 子集字体随安装包内置（checkin-font.woff2），离线可用；1.5 秒内加载不到就回落系统粗体
+  try{
+    if(!document.fonts||!document.fonts.load)return Promise.resolve(false);
+    return Promise.race([
+      document.fonts.load('700 100px "BBCheckin"').then(function(){return true},function(){return false}),
+      new Promise(function(res){setTimeout(function(){res(false)},1500)})
+    ]);
+  }catch(e){return Promise.resolve(false)}
+}
+// canvas 文字换行：中文按字、英文按词混排，返回行数组
+function wrapCheckinText(ctx,text,maxW){
+  const tokens=[];
+  let buf='';
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch===' '){if(buf){tokens.push(buf);buf=''}tokens.push(' ')}
+    else if(/[a-zA-Z]/.test(ch)){buf+=ch}
+    else{if(buf){tokens.push(buf);buf=''}tokens.push(ch)}
+  }
+  if(buf)tokens.push(buf);
+  const lines=[];let line='';
+  tokens.forEach(function(tk){
+    const test=line+tk;
+    if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=(tk===' ')?'':tk}
+    else line=test;
+  });
+  if(line)lines.push(line);
+  return lines;
+}
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+// 画整张卡（唯一渲染路径）：页面展示与保存导出共用这块 canvas
+async function drawCheckinCard(snap){
+  const cv=document.getElementById('checkinCanvas');
+  if(!cv||!snap)return false;
+  const ctx=cv.getContext('2d');
+  const W=CHECKIN_W,H=CHECKIN_H;
+  checkinFontOK=await loadCheckinFont();
+  const logo=await loadImg('appIcon.png');
+  let bgImg=null;
+  if(S.checkinBg){bgImg=await loadImg(S.checkinBg)}
+  // 背景：默认纯色 #fafafa；用户上传图时居中裁剪铺满，再盖一层白色薄纱，保证黑字可读
+  ctx.clearRect(0,0,W,H);
+  if(bgImg){
+    const s=Math.max(W/bgImg.width,H/bgImg.height);
+    const dw=bgImg.width*s,dh=bgImg.height*s;
+    ctx.drawImage(bgImg,(W-dw)/2,(H-dh)/2,dw,dh);
+    ctx.fillStyle='rgba(250,250,250,0.62)';
+    ctx.fillRect(0,0,W,H);
+  }else{
+    ctx.fillStyle=CHECKIN_BG;
+    ctx.fillRect(0,0,W,H);
+  }
+  const F=CHECKIN_FONT;
+  ctx.textAlign='center';
+  ctx.textBaseline='alphabetic';
+  try{if('letterSpacing' in ctx)ctx.letterSpacing='2px'}catch(e){}
+  // 日期
+  ctx.font='700 30px '+F;
+  ctx.fillStyle='#888';
+  ctx.fillText(snap.dateStr,W/2,100);
+  // logo（圆角裁切，与首页 logo 同款圆角）+ 品牌名
+  if(logo){
+    const ls=168,lx=(W-ls)/2,ly=150;
+    ctx.save();
+    roundRectPath(ctx,lx,ly,ls,ls,40);
+    ctx.clip();
+    ctx.drawImage(logo,lx,ly,ls,ls);
+    ctx.restore();
+    ctx.strokeStyle='#e6e6e6';ctx.lineWidth=2;
+    roundRectPath(ctx,lx,ly,ls,ls,40);ctx.stroke();
+  }
+  ctx.fillStyle='#1a1a1a';
+  ctx.font='700 56px '+F;
+  ctx.fillText('不白背',W/2,396);
+  // 今日背诵量（主角）：大数字 + 单位“词”
+  ctx.font='700 36px '+F;
+  ctx.fillStyle='#888';
+  ctx.fillText('今日背诵',W/2,560);
+  const num=String(snap.today);
+  ctx.font='700 210px '+F;
+  const numW=ctx.measureText(num).width;
+  ctx.font='700 48px '+F;
+  const unitW=ctx.measureText('词').width;
+  const totalW=numW+16+unitW;
+  let x=(W-totalW)/2;
+  ctx.textAlign='left';
+  ctx.fillStyle='#1a1a1a';
+  ctx.font='700 210px '+F;
+  ctx.fillText(num,x,770);
+  ctx.font='700 48px '+F;
+  ctx.fillText('词',x+numW+16,770);
+  ctx.textAlign='center';
+  // 分隔线
+  ctx.strokeStyle='#e6e6e6';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(140,860);ctx.lineTo(940,860);ctx.stroke();
+  // 历史背诵量 / 总背诵天数（左右两栏，各带单位）
+  const cols=[[270,'历史背诵',snap.total,'词'],[810,'总背诵天数',snap.days,'天']];
+  cols.forEach(function(c){
+    const cx=c[0];
+    ctx.font='700 32px '+F;ctx.fillStyle='#888';
+    ctx.fillText(c[1],cx,940);
+    const n2=String(c[2]);
+    ctx.font='700 92px '+F;
+    const n2W=ctx.measureText(n2).width;
+    ctx.font='700 32px '+F;
+    const u2W=ctx.measureText(c[3]).width;
+    const tw=n2W+10+u2W;
+    let x2=cx-tw/2;
+    ctx.textAlign='left';
+    ctx.fillStyle='#1a1a1a';
+    ctx.font='700 92px '+F;
+    ctx.fillText(n2,x2,1052);
+    ctx.font='700 32px '+F;
+    ctx.fillText(c[3],x2+n2W+10,1052);
+    ctx.textAlign='center';
+  });
+  // 励志语录（与首页同一天同一句）
+  const q=quotes[snap.qi]||todayQuote();
+  ctx.font='700 40px '+F;ctx.fillStyle='#1a1a1a';
+  const lines=wrapCheckinText(ctx,'“'+q.text+'”',880);
+  let qy=1180;
+  lines.forEach(function(ln){ctx.fillText(ln,W/2,qy);qy+=62});
+  ctx.font='700 30px '+F;ctx.fillStyle='#888';
+  ctx.fillText('— '+q.author,W/2,qy+16);
+  return true;
+}
+function checkinFileName(){const d=new Date();const p=function(n){return (n<10?'0':'')+n};return '不白背签到-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.png'}
+function saveCheckinCard(){
+  const cv=document.getElementById('checkinCanvas');
+  if(!cv||!checkinSnap){toast('先签到再保存');return}
+  const name=checkinFileName();
+  try{
+    // Android 壳里有原生保存桥（CheckinBridge）：WebView 的 <a download> 不会触发下载，
+    // 所以优先走桥写进“下载 / BuBaiBei”；没有桥时（如浏览器里打开）回落到 a.download
+    if(window.AndroidCheckin&&window.AndroidCheckin.savePng){
+      const res=window.AndroidCheckin.savePng(cv.toDataURL('image/png'),name);
+      if(res==='ok'){toast('已保存到下载文件夹');return}
+      toast('保存失败，请重试');
+      return;
+    }
+  }catch(e){}
+  try{
+    cv.toBlob(function(blob){
+      if(!blob){toast('保存失败，请重试');return}
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=name;
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      toast('图片已导出');
+    },'image/png');
+  }catch(e){toast('保存失败，请重试')}
+}
+function onCheckinBg(e){
+  const f=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!f)return;
+  if(!f.type||f.type.indexOf('image/')!==0){toast('请选择图片文件');return}
+  const rd=new FileReader();
+  rd.onload=function(){
+    const im=new Image();
+    im.onload=function(){
+      try{
+        // 居中裁剪成卡片比例（1080×1440），再压成 JPEG 0.85，控制 localStorage 体积
+        const cw=document.createElement('canvas');cw.width=CHECKIN_W;cw.height=CHECKIN_H;
+        const c2=cw.getContext('2d');
+        const s=Math.max(CHECKIN_W/im.width,CHECKIN_H/im.height);
+        const dw=im.width*s,dh=im.height*s;
+        c2.drawImage(im,(CHECKIN_W-dw)/2,(CHECKIN_H-dh)/2,dw,dh);
+        const url=cw.toDataURL('image/jpeg',0.85);
+        if(url.length>1500000){toast('图片太大存不下，换张小一点的图');return}
+        const old=S.checkinBg;S.checkinBg=url;
+        try{localStorage.setItem(K,JSON.stringify(S))}
+        catch(err){S.checkinBg=old;toast('图片太大存不下，换张小一点的图');return}
+        if(checkinSnap)drawCheckinCard(checkinSnap);
+        toast('背景已更换');
+      }catch(err){toast('图片读取失败，请换一张试试')}
+    };
+    im.onerror=function(){toast('图片读取失败，请换一张试试')};
+    im.src=rd.result;
+  };
+  rd.onerror=function(){toast('图片读取失败，请换一张试试')};
+  rd.readAsDataURL(f);
+}
+function resetCheckinBg(){
+  S.checkinBg='';saveS();
+  if(checkinSnap)drawCheckinCard(checkinSnap);
+  toast('已恢复默认纯色背景');
 }
 
 // ===================== SETTINGS =====================
@@ -1367,6 +1709,7 @@ function enterLearning(kind,btn){
   let list;
   if(kind==='forward'){
     list=getAvail(S.stage);
+    shuffle(list); // 前进随机：每次进入把剩余未学词洗牌，不再按词库固定顺序出现；已学词由 getAvail 排除，不会重复出现，进度计数不变
     if(!list.length){toast('当前阶段已经学完啦 🎉');return}
   }else{
     const learnedAll=getLearned(S.stage);
@@ -1478,7 +1821,7 @@ function beginFlash(list,mode){
   showNav(false);
   clearStage(document.getElementById('flashStage'));
   renderFlash(list[0],'init');
-  if(fwd.mode!=='learned'){markWord(list[0]);autoPronounce(list[0]);}else{touchWord(list[0]);stopSpeak();}
+  if(fwd.mode!=='learned'){markWord(list[0]);autoPronounce(list[0]);buzz(HAPTIC.key);}else{touchWord(list[0]);stopSpeak();} // 前进：翻到新词短震一次（8ms，遵循震动开关）
   updateFlashButtons();
   beginStudy(fwd.mode==='learned'?'review':'forward');
   refreshHome();refreshProf();
@@ -1498,7 +1841,7 @@ function flashNext(){
   if(fwd.idx<fwd.list.length-1){
     fwd.idx++;
     renderFlash(fwd.list[fwd.idx],'next');
-    if(fwd.mode!=='learned'){markWord(fwd.list[fwd.idx]);autoPronounce(fwd.list[fwd.idx]);}else touchWord(fwd.list[fwd.idx]);
+    if(fwd.mode!=='learned'){markWord(fwd.list[fwd.idx]);autoPronounce(fwd.list[fwd.idx]);buzz(HAPTIC.key);}else touchWord(fwd.list[fwd.idx]); // 前进：翻到新词短震一次（8ms，遵循震动开关）
     updateFlashButtons();refreshHome();refreshProf();
   }
 }
@@ -1700,7 +2043,8 @@ function startRetryAll(){
   const list=missedList(S.stage);
   if(!list.length){toast('错词本已经空了');return}
   pgBusy=true;curPage='learn';showNav(false);
-  beginReview(list.map(function(o){return o.en}),{mode:'retryAll'});
+  var rl=list.map(function(o){return o.en});shuffle(rl); // 错词重拼保持随机顺序
+  beginReview(rl,{mode:'retryAll'});
   switchPage(document.querySelector('.page.active'),'pageLearn');
 }
 function startRetry(en){
@@ -1730,7 +2074,7 @@ function beginReview(list,opts){
   stopSpeak();
   if(!list||!list.length){toast('还没有已学单词，先去前进学习吧');return}
   clearTimeout(advTimer);
-  var q=list.slice();shuffle(q);
+  var q=list.slice(); // 复习顺序由 dueList 的优先级分数决定，不再整队洗牌（错词重拼仍在 startRetryAll 里洗牌）
   rev={mode:opts.mode||'review',total:list.length,queue:q,idx:0,ok:0,wrong:[],cur:null,answered:false,typed:''};
   setText('learnTitle',rev.mode==='retry'?'重拼':(rev.mode==='retryAll'?'错词重拼':'复习'));
   const da=document.getElementById('doneArea');
@@ -2088,7 +2432,28 @@ function touchWord(word){
   r.due=Date.now()+gapDays((Number(r.n)||0)+1)*DAY_MS;
   saveS();
 }
-// 到期队列：已学、长度 > 3、且到期时间已过
+// 复习推词优先级（只在艾宾浩斯排期选出的到期词集合内排序，不改动排期本身）：
+//   分数 = (0.5*时间因子 + 0.3*长度因子 + 0.2*错词因子) / (1 + 0.25*连续答对次数) + 随机扰动
+//   时间因子 = min(距上次背诵/复习天数, 30)/30，越久越高
+//   长度因子 = min(单词长度, 12)/12，越长越难记、越高
+//   错词因子 = min(累计答错次数, 5)/5，错得越多越高
+//   连续答对次数 n 越高分母越大（降权）；答错后 n 清零，权重自然回升
+//   随机扰动 = Math.random()*0.08：只打乱分数接近的词，大差距不受影响，
+//   同一批到期词每次复习的顺序不完全相同
+function reviewScore(word,stage,now){
+  var r=revRec(word,stage);
+  var last=Number(r.last)||0;
+  var daysSince=Math.max(0,(now-last)/DAY_MS);
+  var T=Math.min(daysSince,30)/30;
+  var L=Math.min(word.length,12)/12;
+  var m=(S.missed[stage]&&S.missed[stage][word])?Number(S.missed[stage][word].c)||0:0;
+  var M=Math.min(m,5)/5;
+  var n=Number(r.n)||0;
+  var base=(0.5*T+0.3*L+0.2*M)/(1+0.25*n);
+  return {score:base,jit:Math.random()*0.08};
+}
+// 到期队列：已学、长度 > 3、且到期时间已过；
+// 在排期选出的到期集合内按复习优先级分数从高到低推
 function dueList(stage){
   stage=stage||S.stage;
   const now=Date.now();
@@ -2096,9 +2461,12 @@ function dueList(stage){
   getLearned(stage).forEach(function(w){
     if(w.length<=3)return;
     const r=revRec(w,stage);
-    if((Number(r.due)||0)<=now)out.push({w:w,due:Number(r.due)||0});
+    if((Number(r.due)||0)<=now){
+      const sc=reviewScore(w,stage,now);
+      out.push({w:w,score:sc.score,jit:sc.jit});
+    }
   });
-  out.sort(function(a,b){return a.due-b.due});
+  out.sort(function(a,b){return (b.score+b.jit)-(a.score+a.jit)});
   return out.map(function(o){return o.w});
 }
 
@@ -2166,6 +2534,7 @@ window.__bcz={
   get fwd(){return fwd},get rev(){return rev},get curPage(){return curPage},
   beginReview:beginReview,startRetry:startRetry,startRetryAll:startRetryAll,submitAnswer:submitAnswer,advance:advance,exitLearn:exitLearn,
   typeChar:typeChar,delChar:delChar,openGapPage:openGapPage,closeGapPage:closeGapPage,
+  openCheckin:openCheckin,closeCheckin:closeCheckin,drawCheckinCard:drawCheckinCard,saveCheckinCard:saveCheckinCard,checkinStatus:checkinStatus,recordCheckin:recordCheckin,todayFwdCount:todayFwdCount,totalLearned:totalLearned,totalDays:totalDays,
   openMissedPage:openMissedPage,closeMissedPage:closeMissedPage,openLearned:openLearned,
   renderMissed:renderMissed,refreshGap:refreshGap,missedList:missedList,markMissed:markMissed,clearMissed:clearMissed,markWord:markWord,
   get fwdSub(){return document.getElementById('flashNextSub')},
