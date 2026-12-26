@@ -688,7 +688,7 @@ img{max-width:100%;display:block}
     </div>
     <div class="checkin-wrap" id="checkinCardWrap">
       <canvas id="checkinCanvas" width="1080" height="1440"></canvas>
-      <div class="checkin-done" id="checkinDoneTag" style="display:none">今日已签到 · 卡片数字为签到时记录</div>
+      <div class="checkin-done" id="checkinDoneTag" style="display:none">今日已签到 · 今日背诵量随学习实时更新</div>
       <div class="checkin-actions">
         <button class="checkin-btn primary" onclick="saveCheckinCard()">保存图片</button>
         <button class="checkin-btn" onclick="document.getElementById('checkinBgFile').click()">换背景</button>
@@ -1174,7 +1174,8 @@ function refreshHome(){
 // 不会出现预览与导出长得不一样。字体为阿里巴巴普惠体粗体子集（checkin-font.woff2，
 // 随安装包内置，离线可用）；加载失败时回落系统粗体。
 // 签到快照：签到成功时把当时的数字冻结进 S.checkin（一天一次），当天重复进入
-// 直接显示这张已生成的卡片，之后再学的新词不会改动它。
+// 直接显示这张已生成的卡片；v1.00.09 起卡片上的今日/历史背诵量每次绘制时从
+// S.today 实时重算（之后再学的新词会反映在数字上），快照只作“今天已签到”的凭证。
 const CHECKIN_W=1080,CHECKIN_H=1440;
 const CHECKIN_FONT='"BBCheckin","Alibaba PuHuiTi 3.0","Noto Sans SC",sans-serif';
 // 签到卡配色跟随深色模式：浅色 #fafafa 配黑字，深色 #0e0e10（应用深色底）配浅字；
@@ -1201,6 +1202,20 @@ try{
 function todayFwdCount(){let td=getToday(),n=0;if(S.today[td])for(let k in S.today[td])n+=Number(S.today[td][k])||0;return n}
 function totalLearned(){let t=0;for(let st in S.learned)t+=Object.keys(S.learned[st]).length;return t}
 function totalDays(){return Object.keys(S.today).length}
+// 签到卡数字实时取数（v1.00.09）：今日/历史背诵量每次绘制时从 S.today 重算，
+// 不取签到时冻结的快照数字——早上签到后白天又学了新词，晚上再打开卡片数字会跟着变。
+// 口径与签到门槛一致：S.today[日期][阶段] 只在 markWord 里累计，markWord 只在
+// 前进学真正新词时调用，所以当日计数即今天前进学的新词数；历史背诵量是今日 + 往日
+// 之和（每个新词只在学到的那天计一次，与 S.learned 的词数同一口径），今日变了它
+// 也同步变，否则卡片内部数字对不上；总背诵天数仍按 Object.keys(S.today).length
+// （当天内不会变）；日期与语录仍用快照里的。门槛与“一天一次”判定不动：S.checkin
+// 仍是“今天已签到”的凭证，快照本身不改写，绘制时实时取数即可。
+function liveCheckinNums(){
+  const td=getToday();
+  let today=0,total=0;
+  for(let d in S.today){let n=0;for(let k in S.today[d])n+=Number(S.today[d][k])||0;total+=n;if(d===td)today=n}
+  return{today:today,total:total,days:Object.keys(S.today).length};
+}
 function todayQuote(){return quotes[new Date().getDate()%quotes.length]}
 function checkinDateStr(d){const w=['日','一','二','三','四','五','六'][d.getDay()];return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+w}
 // 签到状态：done=今日已签到（带快照），ok=满足门槛可以签，locked=今天前进还没学新词
@@ -1325,6 +1340,7 @@ async function drawCheckinCard(snap){
   const ctx=cv.getContext('2d');
   const W=CHECKIN_W,H=CHECKIN_H;
   const P=checkinPalette(); // 本次绘制的配色，按当前主题实时解析（快照里不存颜色）
+  const live=liveCheckinNums(); // 本次绘制的实时数字：今日/历史背诵量从 S.today 重算，不取快照里冻住的数字
   checkinFontOK=await loadCheckinFont();
   const logo=await loadImg('appIcon.png');
   let bgImg=null;
@@ -1370,7 +1386,7 @@ async function drawCheckinCard(snap){
   ctx.fillText('今日背诵',W/2,596);
   // 今日背诵量：数字本身以画布中心线（x=540）为基准居中，单位“词”挂在数字右侧；
   // 原来按“数字+单位”整组宽度居中，单位把组中心往右推，大数字视觉中心偏左约 32px。
-  const num=String(snap.today);
+  const num=String(live.today); // 实时：今日背诵量每次绘制时从 S.today 重算，不取快照
   ctx.font='700 210px '+F;
   const numW=ctx.measureText(num).width;
   ctx.textAlign='center';
@@ -1386,7 +1402,7 @@ async function drawCheckinCard(snap){
   // 历史背诵量 / 总背诵天数（左右两栏，各带单位）
   // 历史背诵量 / 总背诵天数：两栏作为一组关于中心线对称（栏中心 270 / 810）；栏内数字本身
   // 以栏中心为基准居中，单位挂在数字右侧——原来按整组宽度居中，数字视觉中心比栏中心偏左约 22px。
-  const cols=[[270,'历史背诵',snap.total,'词'],[810,'总背诵天数',snap.days,'天']];
+  const cols=[[270,'历史背诵',live.total,'词'],[810,'总背诵天数',snap.days,'天']]; // 历史背诵量实时：从 S.today 全量重算，与今日同步变
   cols.forEach(function(c){
     const cx=c[0];
     ctx.font='700 32px '+F;ctx.fillStyle=P.sub;
