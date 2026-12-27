@@ -486,6 +486,9 @@ img{max-width:100%;display:block}
 .modal.open .modal-inner{transform:translateY(0)}
 .modal-handle{width:34px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 16px}
 .modal h3{font-size:18px;font-weight:800;margin-bottom:16px;letter-spacing:-.2px}
+.terms-body{white-space:pre-line;font-size:14px;line-height:1.8;color:var(--text);max-height:52vh;overflow-y:auto;padding-right:2px}
+.terms-agree{display:block;width:100%;margin-top:18px;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700}
+.terms-agree:active{transform:scale(.98)}
 .modal-opt{display:block;width:100%;text-align:left;padding:16px;border-radius:11px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font-size:15px;font-weight:600;margin-bottom:9px;transition:all var(--dur-1) var(--ease-out)}
 .modal-opt:active{transform:scale(.98);border-color:var(--accent2)}
 .modal-opt.sel{border-color:var(--accent);background:var(--green-bg);color:var(--green)}
@@ -905,6 +908,19 @@ img{max-width:100%;display:block}
         <div class="set-row"><span class="sl">MIT License</span><span class="sv">© 2026 灵力开发</span></div>
       </div>
     </div>
+    <div class="set-group">
+      <h3>协议</h3>
+      <div class="set-card">
+        <div class="set-row" onclick="openTermsModal()"><span class="sl">用户协议</span><span class="sv"><span class="arrow">›</span></span></div>
+      </div>
+    </div>
+    <div class="set-group">
+      <h3>版本</h3>
+      <div class="set-card">
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.10</span></div>
+        <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
+      </div>
+    </div>
     <div class="about-footer">感谢所有为开源事业做出贡献的开发者</div>
   </div>
 
@@ -995,13 +1011,49 @@ img{max-width:100%;display:block}
 
 </div>
 
+
+  <div class="modal" id="modalTerms">
+    <div class="modal-inner">
+      <div class="modal-handle"></div>
+      <h3>不白背用户协议</h3>
+      <div class="terms-body">欢迎使用不白背（BuBaiBei）。
+
+一、服务内容：不白背是一款免费、开源的英语词汇学习应用，提供分阶段词库、拼写复习、查漏补缺与签到打卡等功能。应用为纯前端实现，无注册、无广告、无服务器。
+
+二、数据与隐私：1. 你的学习数据（学习阶段、已学单词、学习时长、签到记录、昵称头像等）仅保存在你本机浏览器的 localStorage 中，不会上传到任何服务器。2. 清除浏览器站点数据或卸载应用会同时清除学习记录，请自行做好备份。3. 单词发音音频来自第三方在线接口（有道），使用发音功能时需要联网，并遵守该服务提供方的相关规则；关于页中的外部链接会跳转到第三方页面。
+
+三、内容来源：词库数据来自《英语词汇大纲》与 ECDICT（MIT License），仅供学习使用。
+
+四、使用规范：请勿将本应用用于任何违法用途；请勿对应用进行破坏、篡改或用于侵害他人权益的行为。
+
+五、免责：本应用按“现状”提供，开发者不对学习效果作任何保证；因设备、浏览器或第三方服务异常导致的数据丢失，开发者不承担责任。
+
+六、协议更新：本协议可能随版本更新而调整，最新版本以应用内展示为准。继续使用即表示你同意更新后的协议。
+
+七、联系方式：反馈邮箱 lewbtxdy@163.com；开发者：灵力开发。</div>
+      <button class="terms-agree" onclick="acceptTerms()">同意并继续</button>
+    </div>
+  </div>
+
+
+  <div class="modal" id="modalUpdate">
+    <div class="modal-inner">
+      <div class="modal-handle"></div>
+      <h3>发现新版本 <span id="updateVer"></span></h3>
+      <div class="terms-body" id="updateNotes"></div>
+      <button class="terms-agree" onclick="downloadUpdate()">去下载</button>
+      <button class="terms-agree" style="background:var(--bg);color:var(--text);border:1.5px solid var(--line)" onclick="dismissUpdate()">以后再说</button>
+    </div>
+  </div>
+
 <div id="zoomMask" aria-hidden="true"><div class="zm-inner"></div></div>
 
 <script src="words-data.js"></script>
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong'}}
+window.BUBAIBEI_VERSION='1.00.10'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:''}}
 let S=loadS();
 function loadS(){
   try{
@@ -1181,12 +1233,15 @@ const CHECKIN_FONT='"BBCheckin","Alibaba PuHuiTi 3.0","Noto Sans SC",sans-serif'
 // 签到卡配色跟随深色模式：浅色 #fafafa 配黑字，深色 #0e0e10（应用深色底）配浅字；
 // 快照 S.checkin 只冻数字（今日/历史/天数/语录/日期），底色与字色每次绘制时按当前主题
 // 实时解析，所以当天切换深浅模式，已生成的卡片重绘时也会跟着变，不会把底色写死进快照。
-// 上传图的薄纱也跟随主题：浅色盖白色薄纱、深色盖深色薄纱，两种模式下字都可读。
+// 上传图的薄纱 v1.00.10 起透明度为 0（不盖纱，图片原样显示），两种模式一致。
 // 色值取应用自身的主题 token（浅色 --bg:#fafafa/--text:#1a1a1a/--text2:#888/--line:#e6e6e6；
 // 深色 --bg:#0e0e10/--text:#f2f2f2/--text2:#8a8a8e/--line:#2c2c2e）。
 function checkinPalette(){
   const dark=(S&&S.theme==='dark')||document.body.dataset.theme==='dark';
-  return dark?{bg:'#0e0e10',ink:'#f2f2f2',sub:'#8a8a8e',line:'#2c2c2e',veil:'rgba(14,14,16,0.62)'}:{bg:'#fafafa',ink:'#1a1a1a',sub:'#888',line:'#e6e6e6',veil:'rgba(250,250,250,0.62)'};
+  // v1.00.10：用户要求去掉自定义背景的薄纱，透明度改为 0，图片原样显示
+  // （原来浅色白纱 / 深色深纱 alpha 都是 0.62，看着像蒙一层灰；只动上传图背景的
+  // 薄纱，默认纯色背景不动。去纱后黑字在花哨图片上可能不好读，是用户明确要求的。）
+  return dark?{bg:'#0e0e10',ink:'#f2f2f2',sub:'#8a8a8e',line:'#2c2c2e',veil:'rgba(14,14,16,0)'}:{bg:'#fafafa',ink:'#1a1a1a',sub:'#888',line:'#e6e6e6',veil:'rgba(250,250,250,0)'};
 }
 let checkinSnap=null; // 本次展示的卡片快照（签到时冻结的数字）
 let checkinFontOK=false; // 子集字体是否成功加载（失败则回落系统粗体）
@@ -1346,7 +1401,7 @@ async function drawCheckinCard(snap){
   let bgImg=null;
   if(S.checkinBg){bgImg=await loadImg(S.checkinBg)}
   // 背景：默认纯色跟随深色模式（浅色 #fafafa / 深色 #0e0e10）；用户上传图时居中裁剪铺满，
-  // 再盖一层跟随主题的薄纱（浅色白纱 / 深色深纱），保证两种模式下字都可读
+  // v1.00.10 起不再盖薄纱（P.veil 的 alpha 为 0），上传图原样显示
   ctx.clearRect(0,0,W,H);
   if(bgImg){
     const s=Math.max(W/bgImg.width,H/bgImg.height);
@@ -1532,13 +1587,31 @@ function applyTheme(){
 }
 function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
-document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')}));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this){if(this.id==='modalTerms'&&!termsAccepted())return;this.classList.remove('open')}}));
 const STAGES=['中考','高考','四级','六级','考研'];
 function buildStageOpts(){
   let box=document.getElementById('stageOpts');
   box.innerHTML=STAGES.map(s=>`<button class="modal-opt ${s===S.stage?'sel':''}" onclick="setStage('${s}')">${s}</button>`).join('');
 }
 function showThanks(){openModal('modalThanks')}
+
+
+// ===================== 用户协议（v1.00.10） =====================
+// 首次进入软件时弹出协议框，点“同意并继续”后才能进入；同意记录存 S.termsAccepted
+//（值为协议版本号，协议有变时改 TERMS_VERSION，未同意的老用户会重新弹出）；
+// 已同意过的不再弹；设置 → 关于页的“用户协议”入口可随时重新查看。
+// 协议正文按用户给定内容原样内置在 #modalTerms 里，随包内置，断网也能看。
+const TERMS_VERSION='1.0';
+function termsAccepted(){return S.termsAccepted===TERMS_VERSION}
+function acceptTerms(){
+  S.termsAccepted=TERMS_VERSION;
+  saveS();
+  closeModal('modalTerms');
+}
+function openTermsModal(){openModal('modalTerms')}
+function maybeShowTerms(){
+  if(!termsAccepted())openModal('modalTerms');
+}
 
 // ===================== 关于页（设置 → 关于软件） =====================
 function openAboutPage(){
@@ -2580,6 +2653,73 @@ function clearMissed(en){
   }
 }
 
+
+// ===================== 自动检查更新（v1.00.10） =====================
+// 每次进入时异步请求仓库根目录的 version.json（5 秒超时），与页面内嵌的当前版本
+// 号按分段数值比对；只有远端版本更新时才弹出更新公告框。无更新、离线、请求失败或
+// 超时时一律静默，不弹任何提示、不报错。手动检查（设置 → 关于 → 检查更新）时才
+// 给出结果（已是最新 / 弹出公告 / 检查失败）。
+// version.json 必须随发版一起推到仓库，否则新版应用查不到远端版本；发版时同步
+// 更新它里面的 version / versionCode / notes（见补丁 README）。
+const UPDATE_URL='https://lewb521.github.io/-/version.json';
+const UPDATE_SITE='https://lewb521.github.io/-/';
+let pendingUpdate=null; // 本次待公告的远端版本信息（去下载 / 以后再说共用）
+function compareVersions(a,b){
+  // 按版本号分段数值比较：1.00.9 < 1.00.10，不能按字符串比（'9' > '1' 会比错）
+  const pa=String(a||'').split('.').map(function(x){return parseInt(x,10)||0});
+  const pb=String(b||'').split('.').map(function(x){return parseInt(x,10)||0});
+  const n=Math.max(pa.length,pb.length);
+  for(let i=0;i<n;i++){const d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1}
+  return 0;
+}
+function updateApkUrl(remote){
+  if(!remote||!remote.apk)return UPDATE_SITE;
+  return /^https?:\/\//.test(remote.apk)?remote.apk:UPDATE_SITE+remote.apk;
+}
+function showUpdateModal(remote){
+  pendingUpdate=remote;
+  const v=document.getElementById('updateVer');
+  if(v)v.textContent='v'+remote.version;
+  const n=document.getElementById('updateNotes');
+  if(n)n.textContent=remote.notes||('新版本 '+remote.version+' 已发布。');
+  openModal('modalUpdate');
+}
+function dismissUpdate(){
+  // “以后再说”：把该版本记为已忽略，同一版本自动检查时不再重复弹；
+  // 手动点“检查更新”时会重新弹出（手动检查忽略已忽略记录）。
+  if(pendingUpdate&&pendingUpdate.version){S.ignoredUpdate=pendingUpdate.version;saveS()}
+  pendingUpdate=null;
+  closeModal('modalUpdate');
+}
+function downloadUpdate(){
+  // “去下载”：打开 APK 链接（WebView 里打不开新窗口时静默，不报错）
+  const url=updateApkUrl(pendingUpdate);
+  try{window.open(url,'_blank')}catch(e){}
+}
+async function checkForUpdate(manual){
+  let remote=null;
+  try{
+    const ctrl=new AbortController();
+    const timer=setTimeout(function(){try{ctrl.abort()}catch(e){}},5000);
+    let res;
+    try{res=await fetch(UPDATE_URL,{signal:ctrl.signal})}finally{clearTimeout(timer)}
+    if(!res||!res.ok)throw new Error('bad response');
+    remote=await res.json();
+  }catch(e){
+    if(manual)toast('检查更新失败，请检查网络后重试');
+    return false; // 离线 / 超时 / 失败一律静默（手动检查才给提示）
+  }
+  if(!remote||!remote.version)return false;
+  if(compareVersions(remote.version,window.BUBAIBEI_VERSION)<=0){
+    if(manual)toast('已是最新版本');
+    return false;
+  }
+  // 自动检查时尊重“以后再说”的忽略记录；手动检查时重新弹出
+  if(!manual&&S.ignoredUpdate===remote.version)return false;
+  showUpdateModal(remote);
+  return true;
+}
+
 // ===================== TOAST =====================
 function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900)}
 
@@ -2591,6 +2731,8 @@ function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.c
   initDock();
   bindKbd();
   bindMissedList();
+  maybeShowTerms();
+  checkForUpdate(false);
   saveS();
 })();
 
