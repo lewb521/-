@@ -489,6 +489,11 @@ img{max-width:100%;display:block}
 .terms-body{white-space:pre-line;font-size:14px;line-height:1.8;color:var(--text);max-height:52vh;overflow-y:auto;padding-right:2px}
 .terms-agree{display:block;width:100%;margin-top:18px;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700}
 .terms-agree:active{transform:scale(.98)}
+/* 用户协议居中弹窗（v1.00.11）：只改 #modalTerms，通用 .modal 仍是底部弹窗 */
+#modalTerms{align-items:center;background:rgba(0,0,0,.45)}
+#modalTerms .modal-inner{width:min(92vw,440px);max-height:78vh;border-radius:16px;border-bottom:1px solid var(--line);padding:22px;transform:scale(.96);opacity:0;transition:transform var(--dur-3) var(--ease-out),opacity var(--dur-3) var(--ease-out)}
+#modalTerms.open .modal-inner{transform:scale(1);opacity:1}
+#modalTerms .modal-handle{display:none}
 .modal-opt{display:block;width:100%;text-align:left;padding:16px;border-radius:11px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font-size:15px;font-weight:600;margin-bottom:9px;transition:all var(--dur-1) var(--ease-out)}
 .modal-opt:active{transform:scale(.98);border-color:var(--accent2)}
 .modal-opt.sel{border-color:var(--accent);background:var(--green-bg);color:var(--green)}
@@ -917,7 +922,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.10</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.11</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1052,7 +1057,7 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.10'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.11'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:''}}
 let S=loadS();
 function loadS(){
