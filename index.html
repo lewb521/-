@@ -38,8 +38,9 @@
   --nav-border:rgba(255,255,255,.55);
   --nav-active-bg:rgba(0,0,0,.05);
   --nav-shadow:0 10px 34px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.45);
-  --word-font:'Alibaba PuHuiTi 3.0','Alibaba PuHuiTi','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif;
-  --font:-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+  /* v1.00.13：字体改为系统字体（system-ui 在前，安卓上即手机系统字体，如红米的米 sans / 用户主题字体；不再用内置或指定的非系统字体） */
+  --word-font:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
 /* 统一动效 token：时长（--dur-*）与缓动（--ease-*），CSS/JS 共用同一套节奏 */
 --dur-1:140ms;--dur-2:200ms;--dur-3:300ms;--dur-4:420ms;
 --dur-zoom-in:340ms;--dur-zoom-fade:220ms;
@@ -167,7 +168,6 @@ img{max-width:100%;display:block}
 .daily-quote .dq-text{font-size:14px;line-height:1.7;color:var(--text2);font-style:italic}
 .daily-quote .dq-author{font-size:12px;color:var(--text3);margin-top:9px}
 /* ===== CHECKIN（签到） ===== */
-@font-face{font-family:'BBCheckin';src:url(checkin-font.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
 .checkin-entry{display:flex;align-items:center;gap:12px;width:100%;padding:16px 18px;margin-bottom:24px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);text-align:left;transition:transform var(--dur-2) var(--ease-out)}
 .checkin-entry:active{transform:scale(.98)}
 .checkin-entry svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
@@ -511,7 +511,6 @@ img{max-width:100%;display:block}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* ===== 内嵌字体：阿里巴巴普惠体（仅字母子集，用于虚拟键盘/输入字母） ===== */
-@font-face{font-family:'PuHuiTi KB';src:url(data:font/woff2;base64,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) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 
 /* ===== 复习：沉浸式拼写答题（虚拟键盘 / 输入框 / 对勾叉） ===== */
 .page-learn{padding-bottom:calc(var(--safe) + 8px);display:flex;flex-direction:column;overflow:hidden}
@@ -540,7 +539,7 @@ img{max-width:100%;display:block}
 .ans-box.shake{animation:shake 320ms var(--ease-out)}
 .ans-letters{display:flex;align-items:center;justify-content:center;gap:1px;min-width:0;font-size:27px;line-height:1}
 .lt{
-  display:inline-block;font-family:'PuHuiTi KB',var(--font);font-size:inherit;font-weight:500;
+  display:inline-block;font-family:var(--font);font-size:inherit;font-weight:700;
   line-height:1;color:var(--text);letter-spacing:0;
   animation:ltIn 280ms var(--ease-out) both;will-change:transform,opacity,filter;
 }
@@ -570,7 +569,7 @@ img{max-width:100%;display:block}
 .kbd-key{
   flex:0 0 auto;width:var(--kw);max-width:54px;height:54px;border-radius:11px;
   background:transparent;color:var(--text);
-  font-family:'PuHuiTi KB',var(--font);font-size:clamp(18px,5.7vw,22px);font-weight:500;
+  font-family:var(--font);font-size:clamp(18px,5.7vw,22px);font-weight:500;
   display:flex;align-items:center;justify-content:center;
   transition:background 110ms var(--ease-out),transform 110ms var(--ease-out),opacity 160ms var(--ease-out);
   -webkit-tap-highlight-color:transparent;
@@ -627,7 +626,7 @@ img{max-width:100%;display:block}
 .mi-c{flex:none;font-size:11.5px;color:var(--red);font-weight:700;font-variant-numeric:tabular-nums}
 .mi-more{max-height:0;overflow:hidden;transition:max-height 300ms var(--ease-out)}
 .mi.open .mi-more{max-height:160px}
-.mi-en{margin-top:12px;font-size:20px;font-weight:600;letter-spacing:.6px;font-family:'PuHuiTi KB',var(--font);display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.mi-en{margin-top:12px;font-size:20px;font-weight:800;letter-spacing:.6px;font-family:var(--font);display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .mi-en small{font-size:11px;color:var(--text3);font-weight:500;letter-spacing:0;font-family:var(--font)}
 .mi-acts{display:flex;gap:8px;margin-top:12px}
 .mi-btn{flex:1;height:40px;border-radius:10px;font-size:13px;font-weight:700;border:1.5px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;transition:transform 120ms var(--ease-out)}
@@ -923,7 +922,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.12</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.13</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1058,7 +1057,7 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.12'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.13'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:''}}
 let S=loadS();
 function loadS(){
@@ -1229,13 +1228,13 @@ function refreshHome(){
 // 卡片本身是黑白海报，默认背景与字色跟随深色模式），只画用户要的内容：不白背 logo、
 // 日期、今日背诵量、历史背诵量、总背诵天数、主页励志语录（与首页同一天同一句）。
 // 渲染只有一条路径：页面上直接展示这块 canvas，保存时从同一块 canvas 导出，
-// 不会出现预览与导出长得不一样。字体为阿里巴巴普惠体粗体子集（checkin-font.woff2，
-// 随安装包内置，离线可用）；加载失败时回落系统粗体。
+// 不会出现预览与导出长得不一样。字体 v1.00.13 起改为系统字体（CHECKIN_FONT 走系统
+// 字体栈，卡片文字全部 700 粗体；不再用内置的普惠体子集字体文件）。
 // 签到快照：签到成功时把当时的数字冻结进 S.checkin（一天一次），当天重复进入
 // 直接显示这张已生成的卡片；v1.00.09 起卡片上的今日/历史背诵量每次绘制时从
 // S.today 实时重算（之后再学的新词会反映在数字上），快照只作“今天已签到”的凭证。
 const CHECKIN_W=1080,CHECKIN_H=1440;
-const CHECKIN_FONT='"BBCheckin","Alibaba PuHuiTi 3.0","Noto Sans SC",sans-serif';
+const CHECKIN_FONT='system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
 // 签到卡配色跟随深色模式：浅色 #fafafa 配黑字，深色 #0e0e10（应用深色底）配浅字；
 // 快照 S.checkin 只冻数字（今日/历史/天数/语录/日期），底色与字色每次绘制时按当前主题
 // 实时解析，所以当天切换深浅模式，已生成的卡片重绘时也会跟着变，不会把底色写死进快照。
@@ -1346,14 +1345,9 @@ function loadImg(src){
   });
 }
 function loadCheckinFont(){
-  // 子集字体随安装包内置（checkin-font.woff2），离线可用；1.5 秒内加载不到就回落系统粗体
-  try{
-    if(!document.fonts||!document.fonts.load)return Promise.resolve(false);
-    return Promise.race([
-      document.fonts.load('700 100px "BBCheckin"').then(function(){return true},function(){return false}),
-      new Promise(function(res){setTimeout(function(){res(false)},1500)})
-    ]);
-  }catch(e){return Promise.resolve(false)}
+  // v1.00.13：签到卡改用系统字体，不需要加载内置字体文件，直接返回已就绪
+  // （调用方仍按原有方式 await 它再绘制，行为不变）
+  try{return Promise.resolve(true)}catch(e){return Promise.resolve(true)}
 }
 // canvas 文字换行：中文按字、英文按词混排，返回行数组
 function wrapCheckinText(ctx,text,maxW){
