@@ -201,7 +201,7 @@ img{max-width:100%;display:block}
 .ck-slider-row input[type=range]:disabled{opacity:.4}
 .ck-slider-row input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed}
 .ck-slider-tip{font-size:12px;color:var(--text2);text-align:center}
-/* ===== HOME SIGNIN FAB + BURST（v1.00.17 主页白色圆圈长按签到 + 流光爆发） ===== */
+/* ===== HOME SIGNIN FAB（v1.00.17 主页圆圈长按签到） ===== */
 .hs-fab{position:fixed;right:16px;top:63%;z-index:150;width:76px;height:76px;border-radius:50%;background:#8e8e8e;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 
 .hs-sign{font-size:30px;font-weight:900;color:#fff;line-height:1}
@@ -214,6 +214,9 @@ img{max-width:100%;display:block}
 #modalCheckinCard.open .modal-inner{animation:ckCardPop .45s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes ckCardPop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.03);opacity:1}100%{transform:scale(1);opacity:1}}
 .ck-modal-card{text-align:center}
+/* ===== 签到卡片陀螺仪重力感应（v1.00.20） ===== */
+#modalCheckinCard .modal-inner{perspective:900px}
+.ck-tilt{transform:rotateX(0deg) rotateY(0deg);transition:transform .18s ease-out;will-change:transform}
 
 
 /* ===== SETTINGS ===== */
@@ -957,7 +960,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.19</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.20</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1108,13 +1111,15 @@ img{max-width:100%;display:block}
 
   <div class="modal" id="modalCheckinCard">
     <div class="modal-inner">
-      <div class="modal-handle"></div>
-      <h3>签到成功</h3>
-      <div class="ck-modal-card" id="modalCardSlot"></div>
-      <div class="checkin-actions">
-        <button class="checkin-btn primary" onclick="saveCheckinCard()">保存图片</button>
-        <button class="checkin-btn" onclick="openCheckinBgFromModal()">换背景</button>
-        <button class="checkin-btn ghost" onclick="closeCheckinCardModal()">关闭</button>
+      <div class="ck-tilt" id="checkinCardTilt">
+        <div class="modal-handle"></div>
+        <h3>签到成功</h3>
+        <div class="ck-modal-card" id="modalCardSlot"></div>
+        <div class="checkin-actions">
+          <button class="checkin-btn primary" onclick="saveCheckinCard()">保存图片</button>
+          <button class="checkin-btn" onclick="openCheckinBgFromModal()">换背景</button>
+          <button class="checkin-btn ghost" onclick="closeCheckinCardModal()">关闭</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1125,7 +1130,7 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.19'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.20'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',announceId:'',checkinBgOpacity:100,checkinBgBlur:0}}
 let S=loadS();
 function loadS(){
@@ -1691,7 +1696,7 @@ function maybeShowAnnounce(){
 // 强档约 324ms），然后成功签到并画出卡片；中途松开则计时取消、不签到、不给大
 // 震动。震动开关关闭时 buzz 不震，但签到逻辑照常。
 // 长按不显示任何进度指示（无进度环、进度条、填充色）；当天已签到时也可长按，
-// 不重复记签到，直接触发流光爆发并弹出签到卡片。
+// 不重复记签到，直接弹出签到卡片。
 // iOS / 鸿蒙去震动后 buzz 为空操作。
 const HOLD_TICK_DELAYS=[300,250,210,170,140,110,90,80,70,50,30],HOLD_TICK_BUZZ=15,HOLD_FINAL_BUZZ=180;
 let holdTimer=null,holdTicks=0,holdProgress=0,holdStep=0;
@@ -1715,6 +1720,7 @@ function startHold(e){
   try{
     const st=checkinStatus();
     if(st.state!=='ok'&&st.state!=='done')return; // 未签到且满足门槛、或当天已签到时可长按；门槛不足不启动
+    requestGyroPermission(); // v1.00.20：iOS 需在用户手势里请求陀螺仪权限（安卓无需权限，直接监听）
     if(e&&e.preventDefault)e.preventDefault();
     if(e&&e.target&&e.target.setPointerCapture&&e.pointerId!==undefined){try{e.target.setPointerCapture(e.pointerId)}catch(_e){}}
     holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(0);
@@ -1730,15 +1736,14 @@ function finishHold(){
   try{
     const st=checkinStatus();
     if(st.state==='done'){
-      // v1.00.19：当天已签到也可长按——不重复记签到，直接爆发动画并弹出卡片
+      // v1.00.19：当天已签到也可长按——不重复记签到，直接弹出卡片
       checkinSnap=st.snap||checkinSnap||null;
     }else{
       const res=recordCheckin();
       checkinSnap=res.snap||null;
     }
     if(checkinSnap)drawCheckinCard(checkinSnap);
-    playSigninBurst(); // 流光爆发——彩色光流从圆圈冲向屏幕边缘
-    openCheckinCardModal(); // 签到卡片以居中弹窗跳出
+    openCheckinCardModal(); // v1.00.20：长按成功直接弹出签到卡片（光流已删）
     refreshHomeSignin();
   }catch(e){}
 }
@@ -1764,18 +1769,19 @@ function refreshCheckinBgTune(){
 }
 
 
-// ===================== 主页签到圆圈 + 流光爆发（v1.00.17） =====================
-// 签到入口改到主页：右下角固定一个白色圆形（76px，中间粗体“签字”，下方小字
-// “长按签到”，带进度环），深色模式下仍保持白色圆形；签到页不再放长按圆圈，
+// ===================== 主页签到圆圈（v1.00.17，v1.00.20 删光流） =====================
+// 签到入口在主页：右下角固定一个灰色圆形（76px，中间只一个白色“签”字，深色
+// 模式下仍保持中灰色；长按全程不显示任何进度指示）；签到页不再放长按圆圈，
 // 只留卡片展示、上传背景、透明度/模糊度滑杆与保存。长按逻辑复用 1.00.15 的
-// startHold/cancelHold/finishHold（1.5 秒、每 0.3 秒短震、最后大震动），门槛
-// 判断复用 checkinStatus（当天前进学 1 个新词）。
-// 长按成功时：playSigninBurst() 在全屏 canvas 上爆出 30 条彩色光流冲向屏幕边缘
-// （约 750ms，结束后立即移除 canvas，不留残留 DOM）；同时 openCheckinCardModal()
-// 把现有的 3:4 签到卡片以居中弹窗跳出（scale 0.85→1 带一点回弹），弹窗里有
-// 保存图片、换背景（进签到页调背景）、关闭。canvas 只有一块：弹窗打开时把
-// #checkinCanvas 移进弹窗，关闭时（按钮或点遮罩）移回签到页，渲染与保存仍走
-// 同一条路径。
+// startHold/cancelHold/finishHold（1.5 秒、震动间隔递减越来越急促、最后大震动），
+// 门槛判断复用 checkinStatus（当天前进学 1 个新词）；当天已签到时也可长按，
+// 不重复记签到。
+// 长按成功时：openCheckinCardModal() 把现有的 3:4 签到卡片以居中弹窗直接跳出
+// （scale 0.85→1 带一点回弹；v1.00.20 起不再有光流），弹窗里有保存图片、
+// 换背景（进签到页调背景）、关闭。canvas 只有一块：弹窗打开时把 #checkinCanvas
+// 移进弹窗，关闭时（按钮或点遮罩）移回签到页，渲染与保存仍走同一条路径。
+// 卡片弹窗打开期间监听陀螺仪（见本文件末尾“签到卡片陀螺仪重力感应”一节），
+// 卡片随手机倾斜做轻微 3D 倾斜；无传感器或未授权时静默降级，卡片不动。
 function refreshHomeSignin(){
   try{
     const fab=document.getElementById('homeSigninFab');if(!fab)return;
@@ -1802,6 +1808,7 @@ function openCheckinCardModal(){
     if(cv&&slot&&cv.parentNode!==slot)slot.appendChild(cv);
     if(checkinSnap)drawCheckinCard(checkinSnap);
     openModal('modalCheckinCard');
+    startGyroTilt(); // v1.00.20：卡片打开期间监听陀螺仪，卡片随手机倾斜轻微 3D 倾斜
   }catch(e){}
 }
 function restoreCheckinCanvas(){
@@ -1813,86 +1820,13 @@ function restoreCheckinCanvas(){
 }
 function closeCheckinCardModal(){
   try{closeModal('modalCheckinCard');restoreCheckinCanvas()}catch(e){}
+  try{stopGyroTilt()}catch(e){} // v1.00.20：关闭时停止陀螺仪监听并复位倾斜
 }
 function openCheckinBgFromModal(){
   try{closeCheckinCardModal()}catch(e){}
   openCheckin();
 }
-let burstRAF=null,burstTimer=null;
-function playSigninBurst(){
-  // 流光爆发：30 条彩色光流从圆圈中心冲向屏幕边缘，约 750ms；结束后立即移除
-  // 覆盖层 canvas，不留残留 DOM；另有 1.2 秒兜底定时器强制移除。
-  let cv=null;
-  function finishBurst(){
-    try{if(burstRAF!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(burstRAF)}catch(e){}
-    burstRAF=null;
-    if(burstTimer){try{clearTimeout(burstTimer)}catch(e){}burstTimer=null}
-    try{if(cv)cv.remove()}catch(e){}
-  }
-  try{
-    const fab=document.getElementById('homeSigninFab');
-    const r=fab&&fab.getBoundingClientRect?fab.getBoundingClientRect():null;
-    const cx=r?r.left+r.width/2:window.innerWidth-54;
-    const cy=r?r.top+r.height/2:window.innerHeight*0.63;
-    cv=document.createElement('canvas');
-    cv.id='signinBurstCanvas';
-    cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1000';
-    const dpr=window.devicePixelRatio||1;
-    cv.width=Math.round(window.innerWidth*dpr);
-    cv.height=Math.round(window.innerHeight*dpr);
-    document.body.appendChild(cv);
-    const ctx=cv.getContext('2d');
-    if(!ctx){finishBurst();return}
-    ctx.scale(dpr,dpr);
-    const W=window.innerWidth,H=window.innerHeight;
-    const maxD=Math.sqrt(Math.pow(Math.max(cx,W-cx),2)+Math.pow(Math.max(cy,H-cy),2))+80;
-    const N=30,streams=[];
-    for(let i=0;i<N;i++){
-      streams.push({
-        a:(i/N)*Math.PI*2+(Math.random()-0.5)*0.22,
-        hue:Math.round((i*360/N+Math.random()*40)%360),
-        len:90+Math.random()*160,
-        w:2+Math.random()*3.5,
-        spd:0.85+Math.random()*0.35,
-        dl:Math.random()*0.12
-      });
-    }
-    const DUR=750;
-    let t0=null;
-    const easeOut=function(x){return 1-Math.pow(1-x,3)};
-    function frame(now){
-      if(t0===null)t0=now;
-      const t=Math.min(1,(now-t0)/DUR);
-      ctx.clearRect(0,0,W,H);
-      ctx.globalCompositeOperation='lighter';
-      const fade=t<0.65?1:1-(t-0.65)/0.35;
-      for(let k=0;k<streams.length;k++){
-        const s=streams[k];
-        const lt=Math.max(0,(t-s.dl)/(1-s.dl));
-        if(lt<=0)continue;
-        const d=maxD*s.spd*easeOut(lt);
-        const dx=Math.cos(s.a),dy=Math.sin(s.a);
-        const hx=cx+dx*d,hy=cy+dy*d;
-        const tx=cx+dx*Math.max(0,d-s.len),ty=cy+dy*Math.max(0,d-s.len);
-        const g=ctx.createLinearGradient(tx,ty,hx,hy);
-        g.addColorStop(0,'hsla('+s.hue+',100%,65%,0)');
-        g.addColorStop(1,'hsla('+s.hue+',100%,60%,'+(0.95*fade)+')');
-        ctx.strokeStyle=g;
-        ctx.lineWidth=s.w+2.5;
-        ctx.globalAlpha=0.35*fade;
-        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke();
-        ctx.lineWidth=s.w;
-        ctx.globalAlpha=0.95*fade;
-        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke();
-      }
-      ctx.globalAlpha=1;
-      if(t<1){burstRAF=requestAnimationFrame(frame)}
-      else{finishBurst()}
-    }
-    burstTimer=setTimeout(finishBurst,1200);
-    burstRAF=requestAnimationFrame(frame);
-  }catch(e){finishBurst()}
-}
+
 
 
 // ===================== 远程公告（v1.00.18） =====================
@@ -1948,6 +1882,70 @@ async function fetchRemoteAnnounce(){
     return true;
   }catch(e){return false}
 }
+
+// ===================== 签到卡片陀螺仪重力感应（v1.00.20） =====================
+// 卡片弹窗打开期间监听 deviceorientation，卡片随手机倾斜做轻微 3D 倾斜
+// （rotateX/rotateY，限制 ±6°，0.18s 过渡平滑防抖；首次收到的方向角记为基准，
+// 之后按与基准的差值算倾斜，任意握持角度打开卡片都不会一开就歪）。
+// 安卓 WebView 里 deviceorientation 无需权限直接触发；iOS 13+ 需
+// DeviceOrientationEvent.requestPermission()，在长按手势（startHold）里请求，
+// 拒绝或无权限时静默降级。无传感器（桌面/模拟器）时静默降级，不报错、不影响
+// 卡片正常使用。卡片关闭时停止监听并把倾斜复位，不持续耗电、不留残留状态。
+// 缩放进场动画（ckCardPop）在外层 .modal-inner 上，倾斜在内层 .ck-tilt 上，
+// 两者 transform 不互相覆盖；倾斜不影响卡片里的按钮点按。
+const GYRO_MAX_TILT=6,GYRO_SENS=0.2,GYRO_DEADZONE=0.5;
+let gyroBase=null,gyroListening=false,gyroPerm='unknown',gyroTiltX=0,gyroTiltY=0;
+function gyroClamp(v){return Math.max(-GYRO_MAX_TILT,Math.min(GYRO_MAX_TILT,v))}
+function requestGyroPermission(){
+  try{
+    if(typeof DeviceOrientationEvent==='undefined')return;
+    if(typeof DeviceOrientationEvent.requestPermission!=='function')return;
+    if(gyroPerm!=='unknown')return;
+    gyroPerm='pending';
+    const p=DeviceOrientationEvent.requestPermission();
+    if(p&&typeof p.then==='function'){
+      p.then(function(res){gyroPerm=(res==='granted')?'granted':'denied'}).catch(function(){gyroPerm='denied'});
+    }else{gyroPerm='granted'}
+  }catch(e){gyroPerm='denied'}
+}
+function onGyroTilt(e){
+  try{
+    if(!e||typeof e.beta!=='number'||typeof e.gamma!=='number')return;
+    if(gyroBase===null){gyroBase={beta:e.beta,gamma:e.gamma};return}
+    const dx=e.beta-gyroBase.beta,dy=e.gamma-gyroBase.gamma;
+    if(Math.abs(dx)<GYRO_DEADZONE&&Math.abs(dy)<GYRO_DEADZONE)return;
+    gyroTiltX=gyroClamp(dx*GYRO_SENS);
+    gyroTiltY=gyroClamp(dy*GYRO_SENS);
+    applyGyroTilt();
+  }catch(err){}
+}
+function applyGyroTilt(){
+  try{
+    const el=document.getElementById('checkinCardTilt');
+    if(el)el.style.transform='rotateX('+gyroTiltX.toFixed(2)+'deg) rotateY('+gyroTiltY.toFixed(2)+'deg)';
+  }catch(e){}
+}
+function startGyroTilt(){
+  try{
+    if(gyroListening)return;
+    if(typeof DeviceOrientationEvent==='undefined')return; // 无传感器：静默降级
+    if(typeof DeviceOrientationEvent.requestPermission==='function'&&gyroPerm!=='granted')return; // 未授权：静默降级
+    if(typeof window.addEventListener!=='function')return;
+    gyroBase=null;gyroTiltX=0;gyroTiltY=0;
+    window.addEventListener('deviceorientation',onGyroTilt);
+    gyroListening=true;
+  }catch(e){}
+}
+function stopGyroTilt(){
+  try{
+    if(gyroListening&&typeof window.removeEventListener==='function'){
+      window.removeEventListener('deviceorientation',onGyroTilt);
+    }
+  }catch(e){}
+  gyroListening=false;gyroBase=null;gyroTiltX=0;gyroTiltY=0;
+  applyGyroTilt(); // 倾斜复位
+}
+
 // ===================== SETTINGS =====================
 function refreshSet(){
   const stageEl=document.getElementById('settingsStage');
@@ -1988,7 +1986,7 @@ function applyTheme(){
 }
 function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
-document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this){if(this.id==='modalTerms'&&!termsAccepted())return;this.classList.remove('open');if(this.id==='modalCheckinCard'){try{restoreCheckinCanvas()}catch(_e){}}}}));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this){if(this.id==='modalTerms'&&!termsAccepted())return;this.classList.remove('open');if(this.id==='modalCheckinCard'){try{restoreCheckinCanvas()}catch(_e){}try{stopGyroTilt()}catch(_e2){}}}}));
 const STAGES=['中考','高考','四级','六级','考研'];
 function buildStageOpts(){
   let box=document.getElementById('stageOpts');
@@ -3166,7 +3164,7 @@ window.__bcz={
   openCheckin:openCheckin,closeCheckin:closeCheckin,drawCheckinCard:drawCheckinCard,saveCheckinCard:saveCheckinCard,checkinStatus:checkinStatus,recordCheckin:recordCheckin,todayFwdCount:todayFwdCount,totalLearned:totalLearned,totalDays:totalDays,
   openAnnounceModal:openAnnounceModal,maybeShowAnnounce:maybeShowAnnounce,startHold:startHold,cancelHold:cancelHold,finishHold:finishHold,updateHoldProgress:updateHoldProgress,checkinBgOpacity:checkinBgOpacity,checkinBgBlur:checkinBgBlur,refreshCheckinBgTune:refreshCheckinBgTune,
   fetchRemoteAnnounce:fetchRemoteAnnounce,applyRemoteAnnounce:applyRemoteAnnounce,isValidAnnounce:isValidAnnounce,
-  refreshHomeSignin:refreshHomeSignin,onHomeSigninTap:onHomeSigninTap,openCheckinCardModal:openCheckinCardModal,closeCheckinCardModal:closeCheckinCardModal,restoreCheckinCanvas:restoreCheckinCanvas,openCheckinBgFromModal:openCheckinBgFromModal,playSigninBurst:playSigninBurst,
+  refreshHomeSignin:refreshHomeSignin,onHomeSigninTap:onHomeSigninTap,openCheckinCardModal:openCheckinCardModal,closeCheckinCardModal:closeCheckinCardModal,restoreCheckinCanvas:restoreCheckinCanvas,openCheckinBgFromModal:openCheckinBgFromModal,startGyroTilt:startGyroTilt,stopGyroTilt:stopGyroTilt,onGyroTilt:onGyroTilt,applyGyroTilt:applyGyroTilt,requestGyroPermission:requestGyroPermission,
   openMissedPage:openMissedPage,closeMissedPage:closeMissedPage,openLearned:openLearned,
   renderMissed:renderMissed,refreshGap:refreshGap,missedList:missedList,markMissed:markMissed,clearMissed:clearMissed,markWord:markWord,
   get fwdSub(){return document.getElementById('flashNextSub')},
