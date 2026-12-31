@@ -202,12 +202,12 @@ img{max-width:100%;display:block}
 .ck-slider-row input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed}
 .ck-slider-tip{font-size:12px;color:var(--text2);text-align:center}
 /* ===== HOME SIGNIN FAB + BURST（v1.00.17 主页白色圆圈长按签到 + 流光爆发） ===== */
-.hs-fab{position:fixed;right:16px;top:63%;z-index:150;width:76px;height:76px;border-radius:50%;background:#fff;border:1px solid #ececec;box-shadow:0 8px 24px rgba(0,0,0,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.hs-fab:active{transform:scale(.96)}
-.hs-sign{font-size:22px;font-weight:900;color:#1a1a1a;line-height:1}
-.hs-hint{font-size:10px;color:#888;margin-top:5px;font-weight:600}
+.hs-fab{position:fixed;right:16px;top:63%;z-index:150;width:76px;height:76px;border-radius:50%;background:#fff;border:1px solid #e8e8e8;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px rgba(0,0,0,.08),0 12px 28px rgba(0,0,0,.13);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease}
+.hs-fab:active{transform:scale(.94);box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.16),0 0 0 8px rgba(0,0,0,.04)}
+.hs-sign{font-size:30px;font-weight:900;color:#1a1a1a;line-height:1}
+.hs-hint{font-size:9px;color:#9a9a9a;margin-top:4px;font-weight:500;letter-spacing:1px}
 .hs-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-.hs-ring circle{fill:none;stroke-width:3}
+.hs-ring circle{fill:none;stroke-width:2;stroke-linecap:round}
 .hs-pulse{animation:hsPulse .5s ease}
 @keyframes hsPulse{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
 #modalCheckinCard .modal-inner{width:min(92vw,380px)}
@@ -957,7 +957,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.17</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.18</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1003,7 +1003,7 @@ img{max-width:100%;display:block}
   
 <div class="hs-fab" id="homeSigninFab" style="display:none" onpointerdown="startHold(event)" onpointerup="cancelHold()" onpointerleave="cancelHold()" onpointercancel="cancelHold()" onclick="onHomeSigninTap()" oncontextmenu="return false">
   <svg class="hs-ring" viewBox="0 0 76 76"><circle class="ck-ring-bg" cx="38" cy="38" r="34"/><circle class="ck-ring-fg" id="homeSigninRing" cx="38" cy="38" r="34"/></svg>
-  <div class="hs-sign">签字</div>
+  <div class="hs-sign">签</div>
   <div class="hs-hint" id="homeSigninHint">长按签到</div>
 </div>
 
@@ -1097,8 +1097,8 @@ img{max-width:100%;display:block}
   <div class="modal" id="modalAnnounce">
     <div class="modal-inner">
       <div class="modal-handle"></div>
-      <h3>新年快乐</h3>
-      <div class="terms-body">
+      <h3 id="announceTitle">新年快乐</h3>
+      <div class="terms-body" id="announceBody">
         <p>新年快乐！2027 年到了，愿你新的一年单词越背越顺，每天都有新收获。</p>
         <p>谢谢你一直用不白背，谢谢你的每一次打开、每一次签到、每一次坚持。是你的使用，让这个小小的背单词应用有了意义。</p>
         <p>新的一年，不白背会继续陪你背下去。谢谢你，2027 年一起加油！</p>
@@ -1127,8 +1127,8 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.17'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
-function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',checkinBgOpacity:100,checkinBgBlur:0}}
+window.BUBAIBEI_VERSION='1.00.18'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',announceId:'',checkinBgOpacity:100,checkinBgBlur:0}}
 let S=loadS();
 function loadS(){
   try{
@@ -1661,6 +1661,7 @@ function resetCheckinBg(){
 // pendingUpdate 是否有值）。用户协议未同意时不弹公告（协议框正开着，不叠加）。
 function openAnnounceModal(){
   try{S.announceShownDate=getToday();saveS()}catch(e){} // 手动点开也算当天已展示
+  try{applyRemoteAnnounce()}catch(e){} // 点开时先把最新取到的远端公告写进弹窗（没取到就显示内置文案）
   openModal('modalAnnounce');
 }
 function maybeShowAnnounce(){
@@ -1671,6 +1672,13 @@ function maybeShowAnnounce(){
       // 更新公告要弹 / 正开着：优先更新公告，当天不再重复弹公告
       try{S.announceShownDate=getToday();saveS()}catch(e){}
       return false;
+    }
+    // v1.00.18：远端公告 id 与上次展示过的不一样时，弹一次新公告（并更新存的 id 与日期）
+    const ra=(typeof remoteAnnounce!=='undefined')?remoteAnnounce:null;
+    if(ra&&ra.id&&S.announceId!==ra.id){
+      S.announceId=ra.id;S.announceShownDate=getToday();saveS();
+      openModal('modalAnnounce');
+      return true;
     }
     if(S.announceShownDate===getToday())return false; // 当天已展示过（自动或手动）
     S.announceShownDate=getToday();saveS();
@@ -1882,6 +1890,60 @@ function playSigninBurst(){
   }catch(e){finishBurst()}
 }
 
+
+// ===================== 远程公告（v1.00.18） =====================
+// 公告内容改从仓库 announcements/latest.json 读取：每次进入时异步请求
+// https://lewb521.github.io/-/announcements/latest.json（5 秒超时，与
+// version.json 同一套做法），取到合法 JSON 就用它的 title/body 更新
+// #modalAnnounce 的标题与正文；失败 / 离线 / 超时 / 非法时保留页面内置文案
+// （1.00.16 的新年快乐）作兜底，绝不能让公告弹不出来或弹空白。
+// 展示规则：取到的 id 与 S.announceId 不同时，弹一次新公告（并更新存的 id
+// 与日期）；id 相同时沿用每天首次提醒一次的规则（更新公告优先、协议未同意不弹）。
+// 点主页 logo 随时查看，显示的永远是最新取到的内容（没取到就显示内置文案）。
+const ANNOUNCE_URL='https://lewb521.github.io/-/announcements/latest.json';
+let remoteAnnounce=null; // 本次取到的远端公告 {id,title,body}，没取到为 null
+function isValidAnnounce(a){
+  if(!a||typeof a!=='object')return false;
+  if(typeof a.id!=='string'||!a.id)return false;
+  if(typeof a.title!=='string'||!a.title)return false;
+  if(!Array.isArray(a.body)||!a.body.length)return false;
+  for(let i=0;i<a.body.length;i++){if(typeof a.body[i]!=='string'||!a.body[i])return false}
+  return true;
+}
+function applyRemoteAnnounce(){
+  // 把远端公告写进弹窗：标题与正文用 textContent 赋值，不拼 HTML；
+  // 元素缺失时静默跳过，弹窗仍显示内置文案。
+  try{
+    const a=(typeof remoteAnnounce!=='undefined')?remoteAnnounce:null;
+    if(!a)return;
+    const t=document.getElementById('announceTitle');
+    if(t)t.textContent=a.title;
+    const b=document.getElementById('announceBody');
+    if(!b)return;
+    while(b.children&&b.children.length)b.removeChild(b.children[0]);
+    for(let i=0;i<a.body.length;i++){
+      const p=document.createElement('p');
+      p.textContent=a.body[i];
+      b.appendChild(p);
+    }
+  }catch(e){}
+}
+async function fetchRemoteAnnounce(){
+  // 与 checkForUpdate 同一套做法：5 秒超时，失败 / 离线 / 超时 / 非法 JSON
+  // 一律静默返回 false，不阻塞进入、不报错；成功且合法时更新弹窗并返回 true。
+  try{
+    const ctrl=new AbortController();
+    const timer=setTimeout(function(){try{ctrl.abort()}catch(e){}},5000);
+    let res;
+    try{res=await fetch(ANNOUNCE_URL,{signal:ctrl.signal})}finally{clearTimeout(timer)}
+    if(!res||!res.ok)return false;
+    const a=await res.json();
+    if(!isValidAnnounce(a))return false;
+    remoteAnnounce=a;
+    applyRemoteAnnounce();
+    return true;
+  }catch(e){return false}
+}
 // ===================== SETTINGS =====================
 function refreshSet(){
   const stageEl=document.getElementById('settingsStage');
@@ -3073,7 +3135,7 @@ function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.c
   maybeShowTerms();
   // v1.00.15：等自动检查更新的结果出来再决定是否弹公告——更新公告要弹时优先更新公告，
   // 当天不再重复弹公告（见 maybeShowAnnounce）；检查失败/超时也照常判断，不阻塞进入。
-  try{Promise.resolve(checkForUpdate(false)).then(function(){maybeShowAnnounce()},function(){maybeShowAnnounce()})}catch(e){try{maybeShowAnnounce()}catch(_e){}}
+  try{Promise.all([Promise.resolve(checkForUpdate(false)),fetchRemoteAnnounce()]).then(function(){maybeShowAnnounce()},function(){maybeShowAnnounce()})}catch(e){try{maybeShowAnnounce()}catch(_e){}}
   saveS();
 })();
 
@@ -3099,6 +3161,7 @@ window.__bcz={
   typeChar:typeChar,delChar:delChar,openGapPage:openGapPage,closeGapPage:closeGapPage,
   openCheckin:openCheckin,closeCheckin:closeCheckin,drawCheckinCard:drawCheckinCard,saveCheckinCard:saveCheckinCard,checkinStatus:checkinStatus,recordCheckin:recordCheckin,todayFwdCount:todayFwdCount,totalLearned:totalLearned,totalDays:totalDays,
   openAnnounceModal:openAnnounceModal,maybeShowAnnounce:maybeShowAnnounce,startHold:startHold,cancelHold:cancelHold,finishHold:finishHold,updateHoldProgress:updateHoldProgress,checkinBgOpacity:checkinBgOpacity,checkinBgBlur:checkinBgBlur,refreshCheckinBgTune:refreshCheckinBgTune,
+  fetchRemoteAnnounce:fetchRemoteAnnounce,applyRemoteAnnounce:applyRemoteAnnounce,isValidAnnounce:isValidAnnounce,
   refreshHomeSignin:refreshHomeSignin,onHomeSigninTap:onHomeSigninTap,openCheckinCardModal:openCheckinCardModal,closeCheckinCardModal:closeCheckinCardModal,restoreCheckinCanvas:restoreCheckinCanvas,openCheckinBgFromModal:openCheckinBgFromModal,playSigninBurst:playSigninBurst,
   openMissedPage:openMissedPage,closeMissedPage:closeMissedPage,openLearned:openLearned,
   renderMissed:renderMissed,refreshGap:refreshGap,missedList:missedList,markMissed:markMissed,clearMissed:clearMissed,markWord:markWord,
