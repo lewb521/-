@@ -202,14 +202,14 @@ img{max-width:100%;display:block}
 .ck-slider-row input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed}
 .ck-slider-tip{font-size:12px;color:var(--text2);text-align:center}
 /* ===== HOME SIGNIN FAB + BURST（v1.00.17 主页白色圆圈长按签到 + 流光爆发） ===== */
-.hs-fab{position:fixed;right:16px;top:63%;z-index:150;width:76px;height:76px;border-radius:50%;background:#fff;border:1px solid #e8e8e8;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px rgba(0,0,0,.08),0 12px 28px rgba(0,0,0,.13);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease}
-.hs-fab:active{transform:scale(.94);box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.16),0 0 0 8px rgba(0,0,0,.04)}
-.hs-sign{font-size:30px;font-weight:900;color:#1a1a1a;line-height:1}
-.hs-hint{font-size:9px;color:#9a9a9a;margin-top:4px;font-weight:500;letter-spacing:1px}
-.hs-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-.hs-ring circle{fill:none;stroke-width:2;stroke-linecap:round}
-.hs-pulse{animation:hsPulse .5s ease}
-@keyframes hsPulse{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+.hs-fab{position:fixed;right:16px;top:63%;z-index:150;width:76px;height:76px;border-radius:50%;background:#8e8e8e;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+
+.hs-sign{font-size:30px;font-weight:900;color:#fff;line-height:1}
+
+
+
+
+
 #modalCheckinCard .modal-inner{width:min(92vw,380px)}
 #modalCheckinCard.open .modal-inner{animation:ckCardPop .45s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes ckCardPop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.03);opacity:1}100%{transform:scale(1);opacity:1}}
@@ -957,7 +957,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.18</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.19</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1002,9 +1002,7 @@ img{max-width:100%;display:block}
   <!-- BOTTOM NAV -->
   
 <div class="hs-fab" id="homeSigninFab" style="display:none" onpointerdown="startHold(event)" onpointerup="cancelHold()" onpointerleave="cancelHold()" onpointercancel="cancelHold()" onclick="onHomeSigninTap()" oncontextmenu="return false">
-  <svg class="hs-ring" viewBox="0 0 76 76"><circle class="ck-ring-bg" cx="38" cy="38" r="34"/><circle class="ck-ring-fg" id="homeSigninRing" cx="38" cy="38" r="34"/></svg>
   <div class="hs-sign">签</div>
-  <div class="hs-hint" id="homeSigninHint">长按签到</div>
 </div>
 
   <nav class="nav" id="nav">
@@ -1127,7 +1125,7 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.18'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.19'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',announceId:'',checkinBgOpacity:100,checkinBgBlur:0}}
 let S=loadS();
 function loadS(){
@@ -1386,7 +1384,7 @@ function openCheckin(){
     // v1.00.17：签到页不再放长按圆圈，签到只在主页圆圈完成；误进签到页时只提示去主页长按。
     try{cancelHold()}catch(e){}
     if(wrap)wrap.style.display='none';
-    if(locked){locked.style.display='';setText('checkinLockedText','今天已可以签到，长按主页右下角的白色圆圈完成签到。');const b=locked.querySelector('.checkin-btn');if(b)b.style.display='none'}
+    if(locked){locked.style.display='';setText('checkinLockedText','今天已可以签到，长按主页右下角的灰色圆圈完成签到。');const b=locked.querySelector('.checkin-btn');if(b)b.style.display='none'}
     if(doneTag)doneTag.style.display='none';
     checkinSnap=null;
   }else{
@@ -1686,52 +1684,62 @@ function maybeShowAnnounce(){
     return true;
   }catch(e){return false}
 }
-// 圆形长按签到：白色圆形、中间粗体“签字”，按住 1.5 秒完成签到。
-// 节拍：每 0.3 秒一次急促短震（约 15ms，走 buzz() 的震动开关与强度缩放）；共 5 个节拍，
-// 前 4 次短震，第 5 次（按满 1.5 秒）给一次特别大的震动（约 180ms，同样缩放，
-// 强档约 324ms），然后 recordCheckin() 成功签到并画出卡片；中途松开则进度清零、
-// 不签到、不给大震动。震动开关关闭时 buzz 不震，但进度与签到逻辑照常。
-// iOS / 鸿蒙去震动后 buzz 为空操作，视觉进度环仍可用。
-const HOLD_TICKS=5,HOLD_TICK_MS=300,HOLD_TICK_BUZZ=15,HOLD_FINAL_BUZZ=180;
-const CK_RING_C=2*Math.PI*34; // 进度环周长（r=34，主页圆圈 76px）
-let holdTimer=null,holdTicks=0,holdProgress=0;
+// 圆形长按签到：灰色圆圈、中间只一个白色“签”字，按住 1.5 秒完成签到。
+// 节拍：长按过程中震动越来越急促——间隔按 300、250、210、170、140、110、90、
+// 80、70、50、30ms 递减排布（11 段、总和 1500ms），每次短震约 15ms（走 buzz()
+// 的震动开关与强度缩放）；按满 1.5 秒给一次特别大的震动（约 180ms，同样缩放，
+// 强档约 324ms），然后成功签到并画出卡片；中途松开则计时取消、不签到、不给大
+// 震动。震动开关关闭时 buzz 不震，但签到逻辑照常。
+// 长按不显示任何进度指示（无进度环、进度条、填充色）；当天已签到时也可长按，
+// 不重复记签到，直接触发流光爆发并弹出签到卡片。
+// iOS / 鸿蒙去震动后 buzz 为空操作。
+const HOLD_TICK_DELAYS=[300,250,210,170,140,110,90,80,70,50,30],HOLD_TICK_BUZZ=15,HOLD_FINAL_BUZZ=180;
+let holdTimer=null,holdTicks=0,holdProgress=0,holdStep=0;
 function updateHoldProgress(p){
+  // v1.00.19：长按不显示任何进度指示，只记内部进度（无进度环可更新）
   holdProgress=Math.max(0,Math.min(1,p||0));
-  try{
-    const ring=document.getElementById('homeSigninRing');
-    if(ring){ring.style.strokeDasharray=String(CK_RING_C);ring.style.strokeDashoffset=String(CK_RING_C*(1-holdProgress))}
-  }catch(e){}
 }
-function holdStopTimer(){if(holdTimer){try{clearInterval(holdTimer)}catch(e){}holdTimer=null}}
+function holdStopTimer(){if(holdTimer){try{clearTimeout(holdTimer)}catch(e){}holdTimer=null}}
+function holdTick(){
+  // 震动越来越急促：按 HOLD_TICK_DELAYS 递减间隔逐个触发，11 段走完（1500ms）即按满
+  try{
+    holdStep++;
+    if(holdStep>=HOLD_TICK_DELAYS.length){finishHold();return}
+    holdTicks++;
+    updateHoldProgress(holdTicks/(HOLD_TICK_DELAYS.length-1));
+    buzz(HOLD_TICK_BUZZ);
+    holdTimer=setTimeout(holdTick,HOLD_TICK_DELAYS[holdStep]);
+  }catch(err){cancelHold()}
+}
 function startHold(e){
   try{
-    if(checkinStatus().state!=='ok')return; // 只有未签到且满足门槛时才能长按签到
+    const st=checkinStatus();
+    if(st.state!=='ok'&&st.state!=='done')return; // 未签到且满足门槛、或当天已签到时可长按；门槛不足不启动
     if(e&&e.preventDefault)e.preventDefault();
     if(e&&e.target&&e.target.setPointerCapture&&e.pointerId!==undefined){try{e.target.setPointerCapture(e.pointerId)}catch(_e){}}
-    holdStopTimer();holdTicks=0;updateHoldProgress(0);
-    holdTimer=setInterval(function(){
-      try{
-        holdTicks++;
-        if(holdTicks>=HOLD_TICKS){finishHold();return}
-        updateHoldProgress(holdTicks/HOLD_TICKS);
-        buzz(HOLD_TICK_BUZZ); // 每 0.3 秒一次急促短震
-      }catch(err){cancelHold()}
-    },HOLD_TICK_MS);
+    holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(0);
+    holdTimer=setTimeout(holdTick,HOLD_TICK_DELAYS[0]);
   }catch(err){cancelHold()}
 }
 function cancelHold(){
-  holdStopTimer();holdTicks=0;updateHoldProgress(0); // 中途松开：进度清零，不签到
+  holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(0); // 中途松开：计时取消，不签到
 }
 function finishHold(){
-  holdStopTimer();holdTicks=0;updateHoldProgress(1);
-  try{buzz(HOLD_FINAL_BUZZ)}catch(e){} // 最后一次特别大的震动，然后成功签到
+  holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(1);
+  try{buzz(HOLD_FINAL_BUZZ)}catch(e){} // 最后一次特别大的震动
   try{
-    const res=recordCheckin();
-    checkinSnap=res.snap||null;
+    const st=checkinStatus();
+    if(st.state==='done'){
+      // v1.00.19：当天已签到也可长按——不重复记签到，直接爆发动画并弹出卡片
+      checkinSnap=st.snap||checkinSnap||null;
+    }else{
+      const res=recordCheckin();
+      checkinSnap=res.snap||null;
+    }
     if(checkinSnap)drawCheckinCard(checkinSnap);
-    playSigninBurst(); // v1.00.17：流光爆发——彩色光流从圆圈冲向屏幕边缘
+    playSigninBurst(); // 流光爆发——彩色光流从圆圈冲向屏幕边缘
     openCheckinCardModal(); // 签到卡片以居中弹窗跳出
-    refreshHomeSignin(); // 圆圈提示改为“已签到”
+    refreshHomeSignin();
   }catch(e){}
 }
 // 签到背景透明度 / 模糊度（v1.00.15）：只对上传的背景图生效；默认纯色背景时滑杆置灰禁用。
@@ -1775,8 +1783,6 @@ function refreshHomeSignin(){
     const navHidden=nav&&nav.classList&&nav.classList.contains('hidden');
     if(curPage!=='home'||navHidden){fab.style.display='none';return}
     fab.style.display='';
-    const hint=document.getElementById('homeSigninHint');
-    if(hint)hint.textContent=checkinStatus().state==='done'?'已签到':'长按签到';
   }catch(e){}
 }
 function onHomeSigninTap(){
@@ -1885,8 +1891,6 @@ function playSigninBurst(){
     }
     burstTimer=setTimeout(finishBurst,1200);
     burstRAF=requestAnimationFrame(frame);
-    // 圆圈同步小缩放脉冲
-    if(fab){try{fab.classList.remove('hs-pulse');void fab.offsetWidth;fab.classList.add('hs-pulse')}catch(e){}}
   }catch(e){finishBurst()}
 }
 
