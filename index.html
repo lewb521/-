@@ -168,11 +168,7 @@ img{max-width:100%;display:block}
 .daily-quote .dq-text{font-size:14px;line-height:1.7;color:var(--text2);font-style:italic}
 .daily-quote .dq-author{font-size:12px;color:var(--text3);margin-top:9px}
 /* ===== CHECKIN（签到） ===== */
-.checkin-entry{display:flex;align-items:center;gap:12px;width:100%;padding:16px 18px;margin-bottom:24px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);text-align:left;transition:transform var(--dur-2) var(--ease-out)}
-.checkin-entry:active{transform:scale(.98)}
-.checkin-entry svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
-.checkin-entry .ce-label{font-size:16px;font-weight:700}
-.checkin-entry .ce-hint{font-size:12px;color:var(--text2);margin-left:auto;font-weight:500}
+
 .page-checkin{padding-bottom:calc(var(--safe) + 30px)}
 .checkin-wrap{text-align:center}
 #checkinCanvas{width:100%;max-width:360px;height:auto;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.12);background:#fafafa}
@@ -191,16 +187,10 @@ img{max-width:100%;display:block}
 .home-logo{cursor:pointer}
 #modalAnnounce .terms-body p{margin:0 0 10px;line-height:1.7;font-size:14px}
 #modalAnnounce .terms-body p:last-child{margin-bottom:0}
-.checkin-hold{text-align:center;padding:36px 0 8px}
-.ck-circle{position:relative;width:250px;height:250px;margin:0 auto;border-radius:50%;background:#fff;border:1px solid #ececec;box-shadow:0 10px 30px rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.ck-circle:active{transform:scale(.98)}
-.ck-sign{font-size:64px;font-weight:900;color:#1a1a1a;line-height:1}
-.ck-hold-hint{font-size:14px;color:#888;margin-top:14px;font-weight:600}
-.ck-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-.ck-ring circle{fill:none;stroke-width:6}
+
 .ck-ring-bg{stroke:#efefef}
 .ck-ring-fg{stroke:#1a1a1a;stroke-linecap:round}
-.ck-hold-tip{font-size:13px;color:var(--text2);margin-top:18px}
+
 .checkin-bg-tune{margin-top:18px;text-align:left}
 .ck-slider-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .ck-slider-label{font-size:13px;color:var(--text2);font-weight:600;white-space:nowrap;min-width:96px}
@@ -211,6 +201,19 @@ img{max-width:100%;display:block}
 .ck-slider-row input[type=range]:disabled{opacity:.4}
 .ck-slider-row input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed}
 .ck-slider-tip{font-size:12px;color:var(--text2);text-align:center}
+/* ===== HOME SIGNIN FAB + BURST（v1.00.17 主页白色圆圈长按签到 + 流光爆发） ===== */
+.hs-fab{position:fixed;right:16px;top:63%;z-index:150;width:76px;height:76px;border-radius:50%;background:#fff;border:1px solid #ececec;box-shadow:0 8px 24px rgba(0,0,0,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.hs-fab:active{transform:scale(.96)}
+.hs-sign{font-size:22px;font-weight:900;color:#1a1a1a;line-height:1}
+.hs-hint{font-size:10px;color:#888;margin-top:5px;font-weight:600}
+.hs-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+.hs-ring circle{fill:none;stroke-width:3}
+.hs-pulse{animation:hsPulse .5s ease}
+@keyframes hsPulse{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+#modalCheckinCard .modal-inner{width:min(92vw,380px)}
+#modalCheckinCard.open .modal-inner{animation:ckCardPop .45s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes ckCardPop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.03);opacity:1}100%{transform:scale(1);opacity:1}}
+.ck-modal-card{text-align:center}
 
 
 /* ===== SETTINGS ===== */
@@ -698,11 +701,6 @@ img{max-width:100%;display:block}
       <div class="stat-item"><div class="stat-num" id="statDays">0</div><div class="stat-label">学习天数</div></div>
     </div>
 
-    <button class="checkin-entry" onclick="openCheckin()">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="3"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><polyline points="9 15.5 11.5 18 15.5 13.5"/></svg>
-      <span class="ce-label">签到打卡</span>
-      <span class="ce-hint" id="checkinHint">前进学 1 个新词即可签到</span>
-    </button>
 
     <div class="daily-quote">
       <div class="dq-text" id="dailyQuote"></div>
@@ -741,14 +739,6 @@ img{max-width:100%;display:block}
       <input type="file" id="checkinBgFile" accept="image/*" style="display:none" onchange="onCheckinBg(event)">
     </div>
 
-    <div class="checkin-hold" id="checkinHoldWrap" style="display:none">
-      <div class="ck-circle" id="checkinHoldCircle" onpointerdown="startHold(event)" onpointerup="cancelHold()" onpointerleave="cancelHold()" onpointercancel="cancelHold()" oncontextmenu="return false">
-        <svg class="ck-ring" viewBox="0 0 250 250"><circle class="ck-ring-bg" cx="125" cy="125" r="118"/><circle class="ck-ring-fg" id="checkinHoldRing" cx="125" cy="125" r="118"/></svg>
-        <div class="ck-sign">签字</div>
-        <div class="ck-hold-hint">长按签到</div>
-      </div>
-      <div class="ck-hold-tip">按住 1.5 秒完成签到，中途松开不算</div>
-    </div>
     <div class="checkin-locked" id="checkinLocked" style="display:none">
       <div class="ck-lock-title">今天还没签到</div>
       <div class="ck-lock-text" id="checkinLockedText">今天还没在前进页学新单词，去学一个再来签到。</div>
@@ -967,7 +957,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.15</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.17</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1010,6 +1000,13 @@ img{max-width:100%;display:block}
   </div>
 
   <!-- BOTTOM NAV -->
+  
+<div class="hs-fab" id="homeSigninFab" style="display:none" onpointerdown="startHold(event)" onpointerup="cancelHold()" onpointerleave="cancelHold()" onpointercancel="cancelHold()" onclick="onHomeSigninTap()" oncontextmenu="return false">
+  <svg class="hs-ring" viewBox="0 0 76 76"><circle class="ck-ring-bg" cx="38" cy="38" r="34"/><circle class="ck-ring-fg" id="homeSigninRing" cx="38" cy="38" r="34"/></svg>
+  <div class="hs-sign">签字</div>
+  <div class="hs-hint" id="homeSigninHint">长按签到</div>
+</div>
+
   <nav class="nav" id="nav">
     <button class="nav-item active" data-page="home" onclick="navTap(this,'home')">
       <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
@@ -1100,23 +1097,37 @@ img{max-width:100%;display:block}
   <div class="modal" id="modalAnnounce">
     <div class="modal-inner">
       <div class="modal-handle"></div>
-      <h3>不白背 1.00.15 更新公告</h3>
+      <h3>新年快乐</h3>
       <div class="terms-body">
-        <p>1. 公告功能：点主页左上角的 logo，随时查看本公告；每天首次打开应用时会自动提醒一次。</p>
-        <p>2. 签到新玩法：满足签到条件后，会出现白色圆形“签字”按钮，长按 1.5 秒完成签到，中途松开不算。</p>
-        <p>3. 签到背景可调：签到页换上自定义背景图片后，可用透明度与模糊度两个滑杆自由调节效果。</p>
+        <p>新年快乐！2027 年到了，愿你新的一年单词越背越顺，每天都有新收获。</p>
+        <p>谢谢你一直用不白背，谢谢你的每一次打开、每一次签到、每一次坚持。是你的使用，让这个小小的背单词应用有了意义。</p>
+        <p>新的一年，不白背会继续陪你背下去。谢谢你，2027 年一起加油！</p>
       </div>
       <button class="terms-agree" onclick="closeModal('modalAnnounce')">知道了</button>
     </div>
   </div>
 
-<div id="zoomMask" aria-hidden="true"><div class="zm-inner"></div></div>
+
+  <div class="modal" id="modalCheckinCard">
+    <div class="modal-inner">
+      <div class="modal-handle"></div>
+      <h3>签到成功</h3>
+      <div class="ck-modal-card" id="modalCardSlot"></div>
+      <div class="checkin-actions">
+        <button class="checkin-btn primary" onclick="saveCheckinCard()">保存图片</button>
+        <button class="checkin-btn" onclick="openCheckinBgFromModal()">换背景</button>
+        <button class="checkin-btn ghost" onclick="closeCheckinCardModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zoomMask" aria-hidden="true"><div class="zm-inner"></div></div>
 
 <script src="words-data.js"></script>
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.15'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.17'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',checkinBgOpacity:100,checkinBgBlur:0}}
 let S=loadS();
 function loadS(){
@@ -1201,7 +1212,7 @@ let pgBusy=false;
 let entryBusy=false;
 const PAGE_ID={home:'pageHome',settings:'pageSettings',profile:'pageProfile'};
 function hideAllPages(){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active','page-in','page-out','enter-page','home-leaving'))}
-function showNav(show){document.getElementById('nav').classList.toggle('hidden',!show)}
+function showNav(show){document.getElementById('nav').classList.toggle('hidden',!show);try{refreshHomeSignin()}catch(e){}}
 function setNavActive(p){document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.page===p))}
 
 // 统一页面切换：旧页散焦 → 就地换页 → 新页聚焦（CSS .page-in/.page-out 同节奏）
@@ -1275,6 +1286,7 @@ function refreshHome(){
   setText('dailyQuote','"'+quotes[qi].text+'"');
   setText('dailyAuthor','— '+quotes[qi].author);
   updateCheckinHint();
+  refreshHomeSignin();
 }
 
 
@@ -1364,25 +1376,20 @@ function openCheckin(){
   const wrap=document.getElementById('checkinCardWrap');
   const locked=document.getElementById('checkinLocked');
   const doneTag=document.getElementById('checkinDoneTag');
-  const hold=document.getElementById('checkinHoldWrap');
   refreshCheckinBgTune();
   if(st.state==='locked'){
     if(wrap)wrap.style.display='none';
-    if(hold)hold.style.display='none';
-    if(locked){locked.style.display='';setText('checkinLockedText','今天在前进页学了 0 个新单词，先去学 1 个再来签到。')}
+    if(locked){locked.style.display='';setText('checkinLockedText','今天在前进页学了 0 个新单词，先去学 1 个再来签到。');const b=locked.querySelector('.checkin-btn');if(b)b.style.display=''}
     if(doneTag)doneTag.style.display='none';
     checkinSnap=null;
   }else if(st.state==='ok'){
-    // v1.00.15：未签到且满足门槛时不再直接签到出卡，改为展示圆形长按签到 UI
-    // （白色圆形、中间粗体“签字”，按住 1.5 秒完成签到）；卡片等签到成功后再画。
+    // v1.00.17：签到页不再放长按圆圈，签到只在主页圆圈完成；误进签到页时只提示去主页长按。
     try{cancelHold()}catch(e){}
     if(wrap)wrap.style.display='none';
-    if(locked)locked.style.display='none';
+    if(locked){locked.style.display='';setText('checkinLockedText','今天已可以签到，长按主页右下角的白色圆圈完成签到。');const b=locked.querySelector('.checkin-btn');if(b)b.style.display='none'}
     if(doneTag)doneTag.style.display='none';
-    if(hold)hold.style.display='';
     checkinSnap=null;
   }else{
-    if(hold)hold.style.display='none';
     checkinSnap=st.snap||null;
     if(wrap)wrap.style.display='';
     if(locked)locked.style.display='none';
@@ -1678,12 +1685,12 @@ function maybeShowAnnounce(){
 // 不签到、不给大震动。震动开关关闭时 buzz 不震，但进度与签到逻辑照常。
 // iOS / 鸿蒙去震动后 buzz 为空操作，视觉进度环仍可用。
 const HOLD_TICKS=5,HOLD_TICK_MS=300,HOLD_TICK_BUZZ=15,HOLD_FINAL_BUZZ=180;
-const CK_RING_C=2*Math.PI*118; // 进度环周长（r=118）
+const CK_RING_C=2*Math.PI*34; // 进度环周长（r=34，主页圆圈 76px）
 let holdTimer=null,holdTicks=0,holdProgress=0;
 function updateHoldProgress(p){
   holdProgress=Math.max(0,Math.min(1,p||0));
   try{
-    const ring=document.getElementById('checkinHoldRing');
+    const ring=document.getElementById('homeSigninRing');
     if(ring){ring.style.strokeDasharray=String(CK_RING_C);ring.style.strokeDashoffset=String(CK_RING_C*(1-holdProgress))}
   }catch(e){}
 }
@@ -1713,10 +1720,10 @@ function finishHold(){
   try{
     const res=recordCheckin();
     checkinSnap=res.snap||null;
-    const hw=document.getElementById('checkinHoldWrap');if(hw)hw.style.display='none';
-    const wrap=document.getElementById('checkinCardWrap');if(wrap)wrap.style.display='';
-    const doneTag=document.getElementById('checkinDoneTag');if(doneTag)doneTag.style.display='';
     if(checkinSnap)drawCheckinCard(checkinSnap);
+    playSigninBurst(); // v1.00.17：流光爆发——彩色光流从圆圈冲向屏幕边缘
+    openCheckinCardModal(); // 签到卡片以居中弹窗跳出
+    refreshHomeSignin(); // 圆圈提示改为“已签到”
   }catch(e){}
 }
 // 签到背景透明度 / 模糊度（v1.00.15）：只对上传的背景图生效；默认纯色背景时滑杆置灰禁用。
@@ -1738,6 +1745,141 @@ function refreshCheckinBgTune(){
     const bv=document.getElementById('checkinBlurVal');if(bv)bv.textContent=checkinBgBlur()+'px';
     const tip=document.getElementById('checkinBgTuneTip');if(tip)tip.style.display=hasBg?'none':'';
   }catch(e){}
+}
+
+
+// ===================== 主页签到圆圈 + 流光爆发（v1.00.17） =====================
+// 签到入口改到主页：右下角固定一个白色圆形（76px，中间粗体“签字”，下方小字
+// “长按签到”，带进度环），深色模式下仍保持白色圆形；签到页不再放长按圆圈，
+// 只留卡片展示、上传背景、透明度/模糊度滑杆与保存。长按逻辑复用 1.00.15 的
+// startHold/cancelHold/finishHold（1.5 秒、每 0.3 秒短震、最后大震动），门槛
+// 判断复用 checkinStatus（当天前进学 1 个新词）。
+// 长按成功时：playSigninBurst() 在全屏 canvas 上爆出 30 条彩色光流冲向屏幕边缘
+// （约 750ms，结束后立即移除 canvas，不留残留 DOM）；同时 openCheckinCardModal()
+// 把现有的 3:4 签到卡片以居中弹窗跳出（scale 0.85→1 带一点回弹），弹窗里有
+// 保存图片、换背景（进签到页调背景）、关闭。canvas 只有一块：弹窗打开时把
+// #checkinCanvas 移进弹窗，关闭时（按钮或点遮罩）移回签到页，渲染与保存仍走
+// 同一条路径。
+function refreshHomeSignin(){
+  try{
+    const fab=document.getElementById('homeSigninFab');if(!fab)return;
+    const nav=document.getElementById('nav');
+    const navHidden=nav&&nav.classList&&nav.classList.contains('hidden');
+    if(curPage!=='home'||navHidden){fab.style.display='none';return}
+    fab.style.display='';
+    const hint=document.getElementById('homeSigninHint');
+    if(hint)hint.textContent=checkinStatus().state==='done'?'已签到':'长按签到';
+  }catch(e){}
+}
+function onHomeSigninTap(){
+  try{
+    const m=document.getElementById('modalCheckinCard');
+    if(m&&m.classList&&m.classList.contains('open'))return; // 卡片弹窗正开着，不重复打开
+    const st=checkinStatus();
+    if(st.state==='done'){checkinSnap=st.snap||null;if(checkinSnap)drawCheckinCard(checkinSnap);openCheckinCardModal();return}
+    if(st.state==='locked'){toast('今天在前进页学了 0 个新单词，先去学 1 个再来签到。');return}
+    toast('长按 1.5 秒完成签到');
+  }catch(e){}
+}
+function openCheckinCardModal(){
+  try{
+    const cv=document.getElementById('checkinCanvas');
+    const slot=document.getElementById('modalCardSlot');
+    if(cv&&slot&&cv.parentNode!==slot)slot.appendChild(cv);
+    if(checkinSnap)drawCheckinCard(checkinSnap);
+    openModal('modalCheckinCard');
+  }catch(e){}
+}
+function restoreCheckinCanvas(){
+  try{
+    const cv=document.getElementById('checkinCanvas');
+    const wrap=document.getElementById('checkinCardWrap');
+    if(cv&&wrap&&cv.parentNode!==wrap)wrap.insertBefore(cv,wrap.firstChild);
+  }catch(e){}
+}
+function closeCheckinCardModal(){
+  try{closeModal('modalCheckinCard');restoreCheckinCanvas()}catch(e){}
+}
+function openCheckinBgFromModal(){
+  try{closeCheckinCardModal()}catch(e){}
+  openCheckin();
+}
+let burstRAF=null,burstTimer=null;
+function playSigninBurst(){
+  // 流光爆发：30 条彩色光流从圆圈中心冲向屏幕边缘，约 750ms；结束后立即移除
+  // 覆盖层 canvas，不留残留 DOM；另有 1.2 秒兜底定时器强制移除。
+  let cv=null;
+  function finishBurst(){
+    try{if(burstRAF!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(burstRAF)}catch(e){}
+    burstRAF=null;
+    if(burstTimer){try{clearTimeout(burstTimer)}catch(e){}burstTimer=null}
+    try{if(cv)cv.remove()}catch(e){}
+  }
+  try{
+    const fab=document.getElementById('homeSigninFab');
+    const r=fab&&fab.getBoundingClientRect?fab.getBoundingClientRect():null;
+    const cx=r?r.left+r.width/2:window.innerWidth-54;
+    const cy=r?r.top+r.height/2:window.innerHeight*0.63;
+    cv=document.createElement('canvas');
+    cv.id='signinBurstCanvas';
+    cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1000';
+    const dpr=window.devicePixelRatio||1;
+    cv.width=Math.round(window.innerWidth*dpr);
+    cv.height=Math.round(window.innerHeight*dpr);
+    document.body.appendChild(cv);
+    const ctx=cv.getContext('2d');
+    if(!ctx){finishBurst();return}
+    ctx.scale(dpr,dpr);
+    const W=window.innerWidth,H=window.innerHeight;
+    const maxD=Math.sqrt(Math.pow(Math.max(cx,W-cx),2)+Math.pow(Math.max(cy,H-cy),2))+80;
+    const N=30,streams=[];
+    for(let i=0;i<N;i++){
+      streams.push({
+        a:(i/N)*Math.PI*2+(Math.random()-0.5)*0.22,
+        hue:Math.round((i*360/N+Math.random()*40)%360),
+        len:90+Math.random()*160,
+        w:2+Math.random()*3.5,
+        spd:0.85+Math.random()*0.35,
+        dl:Math.random()*0.12
+      });
+    }
+    const DUR=750;
+    let t0=null;
+    const easeOut=function(x){return 1-Math.pow(1-x,3)};
+    function frame(now){
+      if(t0===null)t0=now;
+      const t=Math.min(1,(now-t0)/DUR);
+      ctx.clearRect(0,0,W,H);
+      ctx.globalCompositeOperation='lighter';
+      const fade=t<0.65?1:1-(t-0.65)/0.35;
+      for(let k=0;k<streams.length;k++){
+        const s=streams[k];
+        const lt=Math.max(0,(t-s.dl)/(1-s.dl));
+        if(lt<=0)continue;
+        const d=maxD*s.spd*easeOut(lt);
+        const dx=Math.cos(s.a),dy=Math.sin(s.a);
+        const hx=cx+dx*d,hy=cy+dy*d;
+        const tx=cx+dx*Math.max(0,d-s.len),ty=cy+dy*Math.max(0,d-s.len);
+        const g=ctx.createLinearGradient(tx,ty,hx,hy);
+        g.addColorStop(0,'hsla('+s.hue+',100%,65%,0)');
+        g.addColorStop(1,'hsla('+s.hue+',100%,60%,'+(0.95*fade)+')');
+        ctx.strokeStyle=g;
+        ctx.lineWidth=s.w+2.5;
+        ctx.globalAlpha=0.35*fade;
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke();
+        ctx.lineWidth=s.w;
+        ctx.globalAlpha=0.95*fade;
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      if(t<1){burstRAF=requestAnimationFrame(frame)}
+      else{finishBurst()}
+    }
+    burstTimer=setTimeout(finishBurst,1200);
+    burstRAF=requestAnimationFrame(frame);
+    // 圆圈同步小缩放脉冲
+    if(fab){try{fab.classList.remove('hs-pulse');void fab.offsetWidth;fab.classList.add('hs-pulse')}catch(e){}}
+  }catch(e){finishBurst()}
 }
 
 // ===================== SETTINGS =====================
@@ -1780,7 +1922,7 @@ function applyTheme(){
 }
 function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
-document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this){if(this.id==='modalTerms'&&!termsAccepted())return;this.classList.remove('open')}}));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this){if(this.id==='modalTerms'&&!termsAccepted())return;this.classList.remove('open');if(this.id==='modalCheckinCard'){try{restoreCheckinCanvas()}catch(_e){}}}}));
 const STAGES=['中考','高考','四级','六级','考研'];
 function buildStageOpts(){
   let box=document.getElementById('stageOpts');
@@ -2957,6 +3099,7 @@ window.__bcz={
   typeChar:typeChar,delChar:delChar,openGapPage:openGapPage,closeGapPage:closeGapPage,
   openCheckin:openCheckin,closeCheckin:closeCheckin,drawCheckinCard:drawCheckinCard,saveCheckinCard:saveCheckinCard,checkinStatus:checkinStatus,recordCheckin:recordCheckin,todayFwdCount:todayFwdCount,totalLearned:totalLearned,totalDays:totalDays,
   openAnnounceModal:openAnnounceModal,maybeShowAnnounce:maybeShowAnnounce,startHold:startHold,cancelHold:cancelHold,finishHold:finishHold,updateHoldProgress:updateHoldProgress,checkinBgOpacity:checkinBgOpacity,checkinBgBlur:checkinBgBlur,refreshCheckinBgTune:refreshCheckinBgTune,
+  refreshHomeSignin:refreshHomeSignin,onHomeSigninTap:onHomeSigninTap,openCheckinCardModal:openCheckinCardModal,closeCheckinCardModal:closeCheckinCardModal,restoreCheckinCanvas:restoreCheckinCanvas,openCheckinBgFromModal:openCheckinBgFromModal,playSigninBurst:playSigninBurst,
   openMissedPage:openMissedPage,closeMissedPage:closeMissedPage,openLearned:openLearned,
   renderMissed:renderMissed,refreshGap:refreshGap,missedList:missedList,markMissed:markMissed,clearMissed:clearMissed,markWord:markWord,
   get fwdSub(){return document.getElementById('flashNextSub')},
@@ -2964,6 +3107,30 @@ window.__bcz={
 };
 </script>
 
+
+
+<script>
+/* 沉浸式状态栏兜底：实测 env(safe-area-inset-top)，取不到时补 28px 顶部安全区。 */
+(function () {
+  function fixSafeTop() {
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;left:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none;';
+    document.documentElement.appendChild(probe);
+    var h = probe.offsetHeight;
+    probe.remove();
+    if (!h) {
+      document.documentElement.style.setProperty('--safe-top', '28px');
+    } else {
+      document.documentElement.style.removeProperty('--safe-top');
+    }
+  }
+  window.addEventListener('resize', fixSafeTop);
+  window.addEventListener('orientationchange', fixSafeTop);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(fixSafeTop, 60); });
+  } else { setTimeout(fixSafeTop, 60); }
+})();
+</script>
 
 </body>
 </html>
