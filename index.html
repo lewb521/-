@@ -1042,7 +1042,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.24</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.25</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1222,7 +1222,7 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.24'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.25'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',announceId:'',checkinBgOpacity:100,checkinBgBlur:0}}
 let S=loadS();
 function loadS(){
@@ -2143,9 +2143,10 @@ function stopGyroTilt(){
 // 重做 1.00.23 的单轴吸附式旋转：删掉绕 Y 轴 + 吸附到最近 180° + 停在背面点一
 // 下翻回正面那套逻辑，改成自由 3D 旋转——
 // 手指拖动卡片可自由旋转：横向拖动转 rotateY、纵向拖动转 rotateX，直接跟手；
-// 松手后按松手时的角速度带惯性继续转，摩擦衰减，停在哪就是哪，不吸附、不回正，
-// 360° 任意角度都能停。甩动手机仍触发旋转（devicemotion），初速度给到两个轴上，
-// 转几圈后惯性衰减停在任意角度，同样不吸附。点一下卡片（非拖动时）平滑复位到
+// 松手后按松手时的角速度带惯性继续转，摩擦衰减，停下后 0.3s 迅速转回正面
+// （v1.00.25，走最短路径、220ms 干脆回正）；360° 任意角度都能转。甩动手机仍触发
+// 旋转（devicemotion），初速度给到两个轴上，转几圈后惯性衰减停在任意角度，
+// 0.3s 后迅速转回正面。点一下卡片（非拖动时）平滑复位到
 // 正面（0°, 0°）。旋转只在卡片弹窗打开期间生效；倾斜在外层 .ck-tilt 上、旋转
 // 在内层 .ck-flip 上，两者 transform 不互相覆盖；减弱动效时不旋转。
 // 本机无真机，拖动灵敏度、惯性摩擦、甩动阈值是合理默认值，需在 Redmi Note 11 上实测手感。
@@ -2172,6 +2173,7 @@ function ckSpinApply(){
 function ckSpinClampVel(v){return Math.max(-SPIN_MAX_VEL,Math.min(SPIN_MAX_VEL,v))}
 function ckSpinResetToFront(){
   try{
+    ckSpinCancelReturn(); // 点按直接提前回：取消待回正/正在回正，立即回正面
     if(ckSpinRaf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(ckSpinRaf);
     ckSpinRaf=null;ckSpinVelX=0;ckSpinVelY=0;
     ckSpinX=0;ckSpinY=0;
@@ -2186,6 +2188,80 @@ function ckSpinResetToFront(){
     setTimeout(function(){if(el)el.style.transition=''},SPIN_RESET_MS+40);
   }catch(e){}
 }
+
+// ===================== 停下 0.3s 后迅速转回正面（v1.00.25） =====================
+// 惯性旋转衰减到停下（低于 8°/s）或拖动松手原地停下后，等 0.3s，然后 220ms 干脆
+// 地转回正面（0°, 0°），走最短路径（先把角度归一到与 0° 最接近的等价值，如
+// 350° 归一为 -10° 再回 0°，不转整整一圈）。等待期间或回正过程中，用户一拖动
+// 或再甩一下，立刻取消待回正/正在回正，新旋转接管，不与拖动打架。回正用 rAF
+// 循环直接写 transform（不用 CSS 过渡），所以中途取消时状态角度与画面角度始
+// 终一致，不会跳变；点按复位（400ms CSS 过渡）保留、逻辑不变，等待期间点按
+// 直接提前回。
+const SPIN_RETURN_DELAY_MS=300; // 停下后等 0.3s 再回正
+const SPIN_RETURN_MS=220; // 回正时长 220ms（迅速、干脆）
+let ckSpinReturnTimer=null,ckSpinReturning=false,ckSpinReturnStartT=0,ckSpinReturnFromX=0,ckSpinReturnFromY=0;
+function ckSpinNormAngle(a){ // 把角度归一到 (-180, 180]：350 → -10，-190 → 170
+  let n=((a+180)%360+360)%360-180;
+  return n;
+}
+function ckSpinCancelReturn(){ // 取消待回正/正在回正（拖动、甩动、点按接管时调）
+  if(ckSpinReturnTimer!==null){clearTimeout(ckSpinReturnTimer);ckSpinReturnTimer=null;}
+  if(!ckSpinReturning)return;
+  ckSpinReturning=false;
+  if(ckSpinRaf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(ckSpinRaf);
+  ckSpinRaf=null;
+  const el=ckSpinFlipEl();
+  if(el)el.style.transition='';
+}
+function ckSpinScheduleReturn(){ // 停下后排一个 0.3s 回正；已在正面/还在转/已排过时不排
+  try{
+    if(reduceMotion())return;
+    if(ckSpinReturnTimer!==null)return;
+    if(ckSpinRaf!==null)return;
+    if(Math.abs(ckSpinX)<0.5&&Math.abs(ckSpinY)<0.5)return;
+    ckSpinReturnTimer=setTimeout(function(){
+      ckSpinReturnTimer=null;
+      ckSpinStartReturn();
+    },SPIN_RETURN_DELAY_MS);
+  }catch(e){}
+}
+function ckSpinStartReturn(){ // 开始回正：归一到最短路径，rAF 插值 220ms 回 0°
+  try{
+    if(reduceMotion())return;
+    if(ckSpinReturning)return;
+    if(ckSpinRaf!==null)return;
+    if(ckDragActive)return;
+    const modal=document.getElementById('modalCheckinCard');
+    if(!modal||!modal.classList.contains('open'))return;
+    if(Math.abs(ckSpinX)<0.5&&Math.abs(ckSpinY)<0.5)return;
+    ckSpinX=ckSpinNormAngle(ckSpinX);
+    ckSpinY=ckSpinNormAngle(ckSpinY);
+    ckSpinReturnFromX=ckSpinX;ckSpinReturnFromY=ckSpinY;
+    ckSpinApply(); // 归一后视觉不变（350° ≡ -10°）
+    ckSpinReturning=true;
+    const el=ckSpinFlipEl();
+    if(el)el.style.transition='none';
+    ckSpinReturnStartT=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+    ckSpinRaf=requestAnimationFrame(ckSpinReturnStep);
+  }catch(e){}
+}
+function ckSpinReturnStep(ts){ // 回正插值：ease-out cubic，220ms 到正面
+  if(ckSpinRaf===null||!ckSpinReturning)return;
+  const t=Math.max(0,Math.min(1,(ts-ckSpinReturnStartT)/SPIN_RETURN_MS));
+  const e=1-Math.pow(1-t,3);
+  ckSpinX=ckSpinReturnFromX*(1-e);
+  ckSpinY=ckSpinReturnFromY*(1-e);
+  ckSpinApply();
+  if(t>=1){
+    ckSpinX=0;ckSpinY=0;ckSpinApply();
+    ckSpinRaf=null;ckSpinReturning=false;
+    const el=ckSpinFlipEl();
+    if(el)el.style.transition='';
+    return;
+  }
+  ckSpinRaf=requestAnimationFrame(ckSpinReturnStep);
+}
+
 function ckSpinStep(ts){
   if(ckSpinRaf===null)return;
   const dt=Math.min(0.05,Math.max(0.001,(ts-ckSpinLastT)/1000));
@@ -2197,7 +2273,8 @@ function ckSpinStep(ts){
   ckSpinApply();
   if(Math.abs(ckSpinVelX)<SPIN_STOP_VEL&&Math.abs(ckSpinVelY)<SPIN_STOP_VEL){
     ckSpinRaf=null;ckSpinVelX=0;ckSpinVelY=0;
-    return; // 停在哪就是哪，不吸附、不回正，360° 任意角度都能停
+    ckSpinScheduleReturn(); // 停下后 0.3s 迅速转回正面（v1.00.25）
+    return;
   }
   ckSpinRaf=requestAnimationFrame(ckSpinStep);
 }
@@ -2208,6 +2285,7 @@ function startSpin(vx,vy){
     if(!modal||!modal.classList.contains('open'))return; // 只在卡片打开期间生效
     const el=ckSpinFlipEl();
     if(!el)return;
+    ckSpinCancelReturn(); // 新旋转接管：取消待回正/正在回正
     const x=ckSpinClampVel(vx||0),y=ckSpinClampVel(vy||0);
     if(Math.abs(x)<SPIN_MIN_START&&Math.abs(y)<SPIN_MIN_START)return;
     if(ckSpinRaf!==null){
@@ -2226,6 +2304,8 @@ function stopSpin(){
   try{if(ckSpinRaf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(ckSpinRaf)}catch(e){}
   ckSpinRaf=null;ckSpinVelX=0;ckSpinVelY=0;
   ckDragActive=false;ckDragMoved=false;
+  if(ckSpinReturnTimer!==null){clearTimeout(ckSpinReturnTimer);ckSpinReturnTimer=null;}
+  ckSpinReturning=false;
   const el=ckSpinFlipEl();
   if(el){el.style.transition='';el.style.transform='';}
   ckSpinX=0;ckSpinY=0;
@@ -2279,6 +2359,7 @@ function onSpinTouchStart(e){
     if(reduceMotion())return; // 减弱动效时不旋转
     const t=e&&e.changedTouches&&e.changedTouches[0];
     if(!t)return;
+    ckSpinCancelReturn(); // 拖动接管：取消待回正/正在回正
     // 拖动接管：停掉惯性，手指直接控制角度
     if(ckSpinRaf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(ckSpinRaf);
     ckSpinRaf=null;ckSpinVelX=0;ckSpinVelY=0;
@@ -2317,12 +2398,17 @@ function onSpinTouchEnd(e){
     if(ckDragMoved)ckTapSuppressUntil=Date.now()+SPIN_TAP_SUPPRESS_MS; // 刚拖动过，300ms 内的点击不算点按复位
     if(ckDragMoved)startSpin(ckDragVelX,ckDragVelY); // 松手带惯性（速度不够时 startSpin 直接返回，原地停下）
     ckDragVelX=0;ckDragVelY=0;
+    const _wasDrag=ckDragMoved;
     ckDragMoved=false;
+    // 拖完没转起来（速度不够、原地停下）也排回正：停下同样 0.3s 后迅速回正（v1.00.25）
+    if(_wasDrag&&ckSpinRaf===null)ckSpinScheduleReturn();
   }catch(err){}
 }
 function onSpinTouchCancel(e){
   try{
     ckDragActive=false;ckDragMoved=false;ckDragVelX=0;ckDragVelY=0;
+    // 拖动被取消也是停下：同样 0.3s 后迅速回正（v1.00.25）
+    if(ckSpinRaf===null)ckSpinScheduleReturn();
   }catch(err){}
 }
 function onSpinTap(e){
