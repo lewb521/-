@@ -216,7 +216,20 @@ img{max-width:100%;display:block}
 .ck-modal-card{text-align:center}
 /* ===== 签到卡片陀螺仪重力感应（v1.00.20） ===== */
 #modalCheckinCard .modal-inner{perspective:900px}
-.ck-tilt{transform:rotateX(0deg) rotateY(0deg);transition:transform .18s ease-out;will-change:transform}
+.ck-tilt{transform:rotateX(0deg) rotateY(0deg);transition:transform .18s ease-out;will-change:transform;transform-style:preserve-3d}
+
+/* ===== 签到卡片 3D 正反面 + 甩动/滑动旋转（v1.00.23） ===== */
+/* 场景与翻转层：场景给透视（900px，与弹窗 perspective 一致），翻转层保留 3D；
+   正面是签到数据 canvas，背面是 logo/名称/GitHub（只三样，居中对称）。
+   卡片显示宽与 canvas 一致（max-width 360px，居中），背面与正面同尺寸。 */
+.ck-flip-scene{width:100%;max-width:360px;margin:0 auto;perspective:900px}
+.ck-flip{position:relative;transform-style:preserve-3d;will-change:transform}
+.ck-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ck-front{position:relative}
+.ck-back{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.ck-back-logo{width:72px;height:72px;border-radius:18px}
+.ck-back-name{font-size:24px;font-weight:800;color:var(--text);letter-spacing:1px}
+.ck-back-link{font-size:13px;font-weight:500;color:var(--text2)}
 
 
 /* ===== SETTINGS ===== */
@@ -371,7 +384,6 @@ img{max-width:100%;display:block}
   #pageHome.home-leaving>*,.page.enter-page>*{
     animation:none!important;filter:none!important;opacity:1!important;transform:none!important;
   }
-  #zoomMask{transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   /* 导航栏吸附模糊在降级模式下关闭，内容保持原样 */
   #pageProfile>*,#pageSettings>*{filter:none!important;transform:none!important;opacity:1!important;transition:none!important}
 }
@@ -434,28 +446,6 @@ img{max-width:100%;display:block}
   transform:translateY(calc(var(--dock,0) * 8px)) scale(calc(1 - var(--dock,0) * .035));
   opacity:calc(1 - var(--dock,0) * .3);
 }
-/* ===== 前进/复习：按钮矩形放大为全屏蒙版（clip-path 展开 + 背景虚化揭开） ===== */
-#zoomMask{
-  position:fixed;inset:0;z-index:180;pointer-events:none;
-  opacity:0;visibility:hidden;
-  /* 只用半透明玻璃色 + clip-path 展开：不做全视口 backdrop-filter，避免低端机逐帧采样掉帧 */
-  background:var(--glass);
-  clip-path:inset(0 0 0 0 round 0);
-  transition:clip-path var(--dur-zoom-in) var(--ease-out);
-}
-#zoomMask.show{opacity:1;visibility:visible;pointer-events:auto;will-change:clip-path}
-/* 蒙版在内容开始滑入后淡出，收尾时已不可见，不会突兀消失 */
-#zoomMask.fade{opacity:0;transition:opacity var(--dur-zoom-fade) var(--ease-out);will-change:opacity}
-#zoomMask .zm-inner{
-  position:fixed;transform:translate(-50%,-50%);
-  display:flex;flex-direction:column;align-items:center;gap:10px;
-  color:var(--text);opacity:1;pointer-events:none;
-  transition:opacity var(--dur-2) var(--ease-out);
-}
-#zoomMask.expanded .zm-inner{opacity:0}
-#zoomMask .zm-inner svg{width:34px;height:34px;stroke:currentColor;fill:none}
-#zoomMask .zm-inner .btn-label{font-size:18px;font-weight:700;letter-spacing:-.2px}
-#zoomMask .zm-inner .btn-hint{font-size:12px;color:var(--text2);font-weight:500}
 
 /* ===== 学习页进入：内里内容自上方错峰滑入（蒙版揭开时逐层显示） ===== */
 .page.enter-page > *{animation:contentIn var(--dur-3) var(--ease-out) both}
@@ -670,55 +660,25 @@ img{max-width:100%;display:block}
 .ans-mark{transition:opacity 120ms linear}
 
 
-/* ===== 一镜到底类 iOS 过渡 + 主页退景 + Apple AI 液体流光 ===== */
-#pageHome{
-  transition:transform 500ms cubic-bezier(.22,1,.32,1),filter 500ms cubic-bezier(.22,1,.32,1),opacity 500ms cubic-bezier(.22,1,.32,1),border-radius 500ms cubic-bezier(.22,1,.32,1);
-}
-#pageHome.ios-recessed{
-  transform:scale(.91) translateY(8px);
-  filter:blur(8px) brightness(.9);
-  opacity:.42;
-  border-radius:28px;
-  pointer-events:none;
-}
-[data-theme="dark"] #pageHome.ios-recessed{
-  filter:blur(9px) brightness(.68);
-}
-.btn-main.ios-hidden-origin{opacity:0 !important}
-.ios-ghost-clone{
-  position:fixed;z-index:210;pointer-events:none;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;
-  color:var(--text);transform-origin:center center;will-change:transform,opacity;
-}
-.ios-ghost-clone svg{width:34px;height:34px;stroke:currentColor;fill:none}
-.ios-ghost-clone .btn-label{font-size:18px;font-weight:700;letter-spacing:-.2px}
-.ios-ghost-clone .btn-hint{font-size:12px;color:var(--text2);font-weight:500}
+/* ===== v1.00.23：FLIP 克隆放大过渡（取代一镜到底 clip-path + 幽灵克隆 + 主页退景） ===== */
+/* 简化的固定定位克隆（背景 + 标题），动画它而不是真实卡片；
+   只用 transform + opacity（圆角在克隆这一层跟着变），不要阴影、不要 blur。 */
+.flip-clone{position:fixed;z-index:300;pointer-events:none;background:var(--bg);will-change:transform,opacity,border-radius}
+.flip-clone-title{position:fixed;z-index:301;pointer-events:none;transform:translate(-50%,-50%);font-size:18px;font-weight:700;letter-spacing:-.2px;color:var(--text);white-space:nowrap;will-change:opacity}
 
 /* 长按蓄力视觉反馈 */
 .hs-fab{
-  transition:transform 200ms cubic-bezier(.22,1,.36,1),box-shadow 220ms ease;
+  transition:transform 200ms cubic-bezier(.22,1,.36,1);
 }
 .hs-fab.holding{
   transform:scale(.9);
-  box-shadow:0 0 0 6px rgba(168,85,247,.22),0 0 28px rgba(59,130,246,.42),0 0 42px rgba(236,72,153,.32);
+  /* v1.00.23：长按边缘光已删（box-shadow 辉光环去掉，只留缩放脉冲） */
   animation:fabChargePulse 420ms ease-in-out infinite alternate;
 }
 @keyframes fabChargePulse{
   0%{transform:scale(.92);filter:brightness(1)}
   100%{transform:scale(.86);filter:brightness(1.12)}
 }
-
-/* Apple Intelligence 风格全屏液体流光层 */
-#aiGlowOverlay{
-  position:fixed;inset:0;z-index:190;pointer-events:none;
-  overflow:hidden;opacity:0;transition:opacity 180ms ease;
-}
-#aiGlowOverlay.active{opacity:1}
-#aiLiquidCanvas{
-  position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
-}
-[data-theme="dark"] #aiLiquidCanvas{mix-blend-mode:screen}
-[data-theme="light"] #aiLiquidCanvas{mix-blend-mode:multiply;filter:saturate(1.25) brightness(1.06)}
 
 /* 主页单次波动 + 轻微高斯模糊 */
 #pageHome.ai-wave{
@@ -748,7 +708,6 @@ img{max-width:100%;display:block}
 }
 @media (prefers-reduced-motion: reduce){
   #pageHome.ai-wave,#pageHome.ai-wave > *,.hs-fab.holding{animation:none!important;filter:none!important;transform:none!important}
-  #aiGlowOverlay{display:none!important}
 }
 
 </style>
@@ -1042,7 +1001,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.22</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.23</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1196,7 +1155,16 @@ img{max-width:100%;display:block}
       <div class="ck-tilt" id="checkinCardTilt">
         <div class="modal-handle"></div>
         <h3>签到成功</h3>
-        <div class="ck-modal-card" id="modalCardSlot"></div>
+        <div class="ck-flip-scene" id="checkinCardScene">
+          <div class="ck-flip" id="checkinCardFlip">
+            <div class="ck-face ck-front"><div class="ck-modal-card" id="modalCardSlot"></div></div>
+            <div class="ck-face ck-back" id="checkinCardBack">
+              <img class="ck-back-logo" src="appIcon.png" alt="不白背">
+              <div class="ck-back-name">不白背</div>
+              <div class="ck-back-link">https://github.com/lewb521/-</div>
+            </div>
+          </div>
+        </div>
         <div class="checkin-actions">
           <button class="checkin-btn primary" onclick="saveCheckinCard()">保存图片</button>
           <button class="checkin-btn" onclick="openCheckinBgFromModal()">换背景</button>
@@ -1206,14 +1174,12 @@ img{max-width:100%;display:block}
     </div>
   </div>
 
-  <div id="aiGlowOverlay" aria-hidden="true"><canvas id="aiLiquidCanvas"></canvas></div>
-  <div id="zoomMask" aria-hidden="true"><div class="zm-inner"></div></div>
 
 <script src="words-data.js"></script>
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.22'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.23'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',announceId:'',checkinBgOpacity:100,checkinBgBlur:0}}
 let S=loadS();
 function loadS(){
@@ -1269,9 +1235,6 @@ const PAGE_OUT=170;           // 旧页散焦（与 CSS .page-out 170ms 对齐�
 const PAGE_IN=280;            // 新页聚焦（与 CSS .page-in 对齐）
 const WORD_OUT=200;           // 旧单词虚化
 const WORD_IN=300;            // 新单词由模糊变清晰
-const ZOOM_IN=340;            // 蒙版 clip-path 展开（与 CSS #zoomMask transition 对齐）
-const ZOOM_CONTENT_DELAY=280; // 内里内容开始自上方滑入（蒙版开始淡出之前）
-const ZOOM_FADE_AT=360;       // 蒙版开始淡出（展开完成后、内容已开始滑入）
 const STAGGER=40;             // 内容错峰间隔
 const RM_QUERY='(prefers-reduced-motion: reduce)';
 function reduceMotion(){try{return !!(window.matchMedia&&window.matchMedia(RM_QUERY).matches)}catch(e){return false}}
@@ -1312,7 +1275,7 @@ function switchPage(prevEl,nwId){
     nwEl.classList.remove('page-in','page-out');
     void nwEl.offsetWidth;
     nwEl.classList.add('active','page-in');
-    setTimeout(function(){nwEl.classList.remove('page-in');pgBusy=false;scheduleDock()},inMs+30);
+    setTimeout(function(){nwEl.classList.remove('page-in');pgBusy=false;refreshHomeSignin();scheduleDock()},inMs+30); // v1.00.23：切页完成重算圆圈显隐（只在主页显示）
   };
   const prev=(prevEl&&prevEl!==nwEl&&prevEl.classList.contains('active'))?prevEl:null;
   if(prev){
@@ -1329,6 +1292,7 @@ function goPage(p){
   if(curPage!=='home'&&curPage!=='settings'&&curPage!=='profile')return;
   if(!PAGE_ID[p])return;
   pgBusy=true;
+  refreshHomeSignin(); // v1.00.23：切页开始就藏圆圈（pgBusy 期间不显示）
   const prevEl=document.getElementById(PAGE_ID[curPage]);
   curPage=p;
   setNavActive(p);
@@ -1352,7 +1316,7 @@ function exitFlash(){
     switchPage(document.querySelector('.page.active'),'pageGap');
   }else{
     curPage='home';showNav(true);setNavActive('home');
-    switchPage(document.querySelector('.page.active'),'pageHome');
+    runExitTransition(document.querySelector('.page.active'),document.getElementById('pageHome'),document.querySelector('[data-entry="forward"]'),function(){pgBusy=false;scheduleDock();});
     refreshHome();refreshProf();
   }
 }
@@ -1398,8 +1362,37 @@ const CHECKIN_FONT='system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",A
 // 上传图的薄纱 v1.00.10 起透明度为 0（不盖纱，图片原样显示），两种模式一致。
 // 色值取应用自身的主题 token（浅色 --bg:#fafafa/--text:#1a1a1a/--text2:#888/--line:#e6e6e6；
 // 深色 --bg:#0e0e10/--text:#f2f2f2/--text2:#8a8a8e/--line:#2c2c2e）。
+// v1.00.23：自定义背景亮度检测——用户给签到卡换自定义背景图时，把图画到离屏
+// canvas 算平均亮度（标准亮度公式 0.299R+0.587G+0.114B），偏暗（低于阈值 128）
+// 就把卡片上的数据文字改为白色，偏亮改为黑色；没有自定义背景时保持主题配色不变。
+// 图片加载完与每次换背景时都重新检测（onCheckinBg 里量裁剪后的原图，
+// drawCheckinCard 里量加载好的背景图，恢复默认时复位）。
+const CHECKIN_BG_LUM_THRESHOLD=128; // 平均亮度阈值（0–255），低于它算偏暗
+let checkinBgLum=null; // 自定义背景的平均亮度（null=未知/无自定义背景）
+function checkinBgIsDark(){return checkinBgLum!==null&&checkinBgLum<CHECKIN_BG_LUM_THRESHOLD}
+function measureCheckinBgLum(img){
+  try{
+    if(!img||!img.width||!img.height)return null;
+    const off=document.createElement('canvas');off.width=48;off.height=36;
+    const octx=off.getContext('2d');
+    if(!octx||typeof octx.drawImage!=='function'||typeof octx.getImageData!=='function')return null;
+    octx.drawImage(img,0,0,48,36);
+    const d=octx.getImageData(0,0,48,36).data;
+    if(!d||!d.length)return null;
+    let sum=0,n=0;
+    for(let i=0;i<d.length;i+=4){sum+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];n++}
+    if(!n)return null;
+    return sum/n;
+  }catch(e){return null}
+}
 function checkinPalette(){
   const dark=(S&&S.theme==='dark')||document.body.dataset.theme==='dark';
+  // v1.00.23：有自定义背景且已量过亮度时，按亮度定字色（深色底白字、浅色底黑字），不跟主题走；
+  // 没有自定义背景或还没量出亮度时，走下面的主题配色。底色 P.bg 仍用主题底色（透明度 <100% 时透出）。
+  if(S&&S.checkinBg&&checkinBgLum!==null){
+    if(checkinBgLum<CHECKIN_BG_LUM_THRESHOLD)return{bg:dark?'#0e0e10':'#fafafa',ink:'#ffffff',sub:'rgba(255,255,255,.78)',line:'rgba(255,255,255,.35)',veil:'rgba(0,0,0,0)'};
+    return{bg:dark?'#0e0e10':'#fafafa',ink:'#1a1a1a',sub:'#555555',line:'rgba(0,0,0,.28)',veil:'rgba(0,0,0,0)'};
+  }
   // v1.00.10：用户要求去掉自定义背景的薄纱，透明度改为 0，图片原样显示
   // （原来浅色白纱 / 深色深纱 alpha 都是 0.62，看着像蒙一层灰；只动上传图背景的
   // 薄纱，默认纯色背景不动。去纱后黑字在花哨图片上可能不好读，是用户明确要求的。）
@@ -1559,12 +1552,13 @@ async function drawCheckinCard(snap){
   if(!cv||!snap)return false;
   const ctx=cv.getContext('2d');
   const W=CHECKIN_W,H=CHECKIN_H;
-  const P=checkinPalette(); // 本次绘制的配色，按当前主题实时解析（快照里不存颜色）
+  let P=checkinPalette(); // 本次绘制的配色，按当前主题实时解析（快照里不存颜色）；有自定义背景时量完亮度后会重算一次
   const live=liveCheckinNums(); // 本次绘制的实时数字：今日/历史背诵量从 S.today 重算，不取快照里冻住的数字
   checkinFontOK=await loadCheckinFont();
   const logo=await loadImg('appIcon.png');
   let bgImg=null;
   if(S.checkinBg){bgImg=await loadImg(S.checkinBg)}
+  if(bgImg&&checkinBgLum===null){const lum=measureCheckinBgLum(bgImg);if(lum!==null){checkinBgLum=lum;P=checkinPalette();}} // v1.00.23：自定义背景亮度量出来后，按亮度重算字色（深色底白字、浅色底黑字）
   // 背景：默认纯色跟随深色模式（浅色 #fafafa / 深色 #0e0e10）；用户上传图时居中裁剪铺满，
   // v1.00.10 起不再盖薄纱（P.veil 的 alpha 为 0），上传图原样显示
   ctx.clearRect(0,0,W,H);
@@ -1720,6 +1714,7 @@ function onCheckinBg(e){
         const old=S.checkinBg;S.checkinBg=url;
         try{localStorage.setItem(K,JSON.stringify(S))}
         catch(err){S.checkinBg=old;toast('图片太大存不下，换张小一点的图');return}
+        const bgLum0=measureCheckinBgLum(cw);if(bgLum0!==null)checkinBgLum=bgLum0; // v1.00.23：换背景时重新量亮度（量的是裁剪后的原图）
         if(checkinSnap)drawCheckinCard(checkinSnap);
         refreshCheckinBgTune();
         toast('背景已更换');
@@ -1732,7 +1727,7 @@ function onCheckinBg(e){
   rd.readAsDataURL(f);
 }
 function resetCheckinBg(){
-  S.checkinBg='';saveS();
+  S.checkinBg='';checkinBgLum=null;saveS(); // v1.00.23：恢复默认背景后亮度检测复位，字色回到主题配色
   if(checkinSnap)drawCheckinCard(checkinSnap);
   refreshCheckinBgTune();
   toast('已恢复默认纯色背景');
@@ -1842,121 +1837,21 @@ function playCheckinDoubleLowSound(){
   }catch(e){}
 }
 
-// ===== 圆形「签」底部爆发全屏液体流光跑马灯 + 主页单次波动高斯模糊 =====
-const AI_PALETTE=[[66,156,255],[138,108,255],[224,98,210],[255,134,94],[255,214,122],[76,218,206]];
-let aiLiquidRaf=null,aiGlowTimers=[];
-function aiSamplePalette(t){
-  const n=AI_PALETTE.length,x=(((t%1)+1)%1)*n,i=Math.floor(x),f=x-i,s=f*f*(3-2*f);
-  const a=AI_PALETTE[i%n],b=AI_PALETTE[(i+1)%n];
-  return [Math.round(a[0]+(b[0]-a[0])*s),Math.round(a[1]+(b[1]-a[1])*s),Math.round(a[2]+(b[2]-a[2])*s)];
-}
-function aiPointOnRoundedRect(u,w,h,r){
-  const perim=2*(w+h)-8*r+2*Math.PI*r;
-  let d=(((u%1)+1)%1)*perim;
-  const sw=w-2*r,sh=h-2*r,arc=Math.PI*r/2;
-  if(d<sw)return{x:r+d,y:0,nx:0,ny:1};d-=sw;
-  if(d<arc){const a=-Math.PI/2+d/r;return{x:w-r+Math.cos(a)*r,y:r+Math.sin(a)*r,nx:-Math.cos(a),ny:-Math.sin(a)}}d-=arc;
-  if(d<sh)return{x:w,y:r+d,nx:-1,ny:0};d-=sh;
-  if(d<arc){const a=d/r;return{x:w-r+Math.cos(a)*r,y:h-r+Math.sin(a)*r,nx:-Math.cos(a),ny:-Math.sin(a)}}d-=arc;
-  if(d<sw)return{x:w-r-d,y:h,nx:0,ny:-1};d-=sw;
-  if(d<arc){const a=Math.PI/2+d/r;return{x:r+Math.cos(a)*r,y:h-r+Math.sin(a)*r,nx:-Math.cos(a),ny:-Math.sin(a)}}d-=arc;
-  if(d<sh)return{x:0,y:h-r-d,nx:1,ny:0};d-=sh;
-  const a=Math.PI+d/r;return{x:r+Math.cos(a)*r,y:r+Math.sin(a)*r,nx:-Math.cos(a),ny:-Math.sin(a)};
-}
-function aiDrawBlob(ctx,x,y,radius,rgb,alpha){
-  if(alpha<=0.004||radius<=1)return;
-  const g=ctx.createRadialGradient(x,y,0,x,y,radius);
-  g.addColorStop(0,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+alpha+')');
-  g.addColorStop(0.38,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(alpha*0.56)+')');
-  g.addColorStop(0.72,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(alpha*0.16)+')');
-  g.addColorStop(1,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
-}
-function triggerAppleAIGlow(onPeak){
-  aiGlowTimers.forEach(function(t){clearTimeout(t)});aiGlowTimers=[];
-  if(aiLiquidRaf!==null){cancelAnimationFrame(aiLiquidRaf);aiLiquidRaf=null}
-  const overlay=document.getElementById('aiGlowOverlay');
-  const canvas=document.getElementById('aiLiquidCanvas');
-  const fab=document.getElementById('homeSigninFab');
+// v1.00.23：只留主页单次波动（流光已删）。签到成功时触发一次主页波动，1020ms 后摘掉。
+let homeWaveTimer=null;
+function triggerHomeWave(){
   const homeEl=document.getElementById('pageHome');
-  if(!overlay||!canvas||reduceMotion()){if(onPeak)onPeak();return}
+  const fab=document.getElementById('homeSigninFab');
+  if(!homeEl||reduceMotion())return;
   const W=window.innerWidth||360,H=window.innerHeight||640;
   const fr=(fab&&fab.getBoundingClientRect)?fab.getBoundingClientRect():null;
   const fabX=fr&&fr.width>0?fr.left+fr.width/2:W-54;
   const fabBottomY=fr&&fr.height>0?fr.bottom-4:H*0.69;
-  if(homeEl){homeEl.style.setProperty('--fab-cx',fabX.toFixed(1)+'px');homeEl.style.setProperty('--fab-cy',fabBottomY.toFixed(1)+'px')}
-  const dpr=Math.min(window.devicePixelRatio||1,2);
-  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
-  const ctx=canvas.getContext('2d');
-  overlay.classList.add('active');
-  if(homeEl){homeEl.classList.remove('ai-wave');void homeEl.offsetWidth;homeEl.classList.add('ai-wave')}
-  const TOTAL_MS=2950,CORNER_R=28,startTs=performance.now();
-  let originU=0.52,bestDist=Infinity;
-  for(let i=0;i<80;i++){
-    const u=i/80,pt=aiPointOnRoundedRect(u,W,H,CORNER_R);
-    if(pt.y<H*0.78)continue;
-    const dist=(pt.x-fabX)*(pt.x-fabX)+(pt.y-H)*(pt.y-H);
-    if(dist<bestDist){bestDist=dist;originU=u}
-  }
-  function frame(now){
-    const elapsed=now-startTs,p=Math.min(1,elapsed/TOTAL_MS),sec=elapsed/1000;
-    const isDark=(S&&S.theme==='dark')||document.body.dataset.theme==='dark';
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-    ctx.globalCompositeOperation=isDark?'lighter':'source-over';
-    const fadeIn=Math.min(1,p/0.12),fadeOut=p>0.68?Math.max(0,1-(p-0.68)/0.32):1;
-    const master=fadeIn*(fadeOut*fadeOut*(3-2*fadeOut));
-    const spill=Math.min(1,p/0.34),spillEase=1-Math.pow(1-spill,3);
-    // A) 从圆形「签」底部爆发的宽幅液态流光束，大幅散开扑满全屏
-    const bleedLife=p<0.56?Math.sin((p/0.56)*Math.PI):0;
-    if(bleedLife>0.01){
-      const rays=14;
-      for(let i=0;i<rays;i++){
-        const tn=i/(rays-1),angle=Math.PI*(0.04+tn*1.08);
-        const reach=(i%2===0?1.38:1.08)*Math.hypot(W*0.85,H)*Math.pow(spillEase,0.78);
-        const drift=Math.sin(sec*5.0+i*1.6)*(28+spillEase*44);
-        for(let seg=0;seg<4;seg++){
-          const sf=0.18+seg*0.27;
-          const bx=fabX+Math.cos(angle)*reach*sf+drift*sf;
-          const by=fabBottomY+Math.sin(angle)*reach*sf+Math.cos(sec*3.8+i*1.1)*26*sf;
-          const rgb=aiSamplePalette(sec*0.48+tn*0.95+seg*0.09);
-          const rad=(44+seg*28+Math.sin(sec*4.4+i)*16)*(0.8+spillEase*0.65);
-          aiDrawBlob(ctx,bx,by,rad,rgb,bleedLife*(0.95-seg*0.18)*(isDark?0.22:0.18));
-        }
-      }
-    }
-    // B) 沿屏幕四边大振幅起伏流动的液体跑马灯
-    const halfSpread=0.04+spillEase*0.5,samples=62;
-    for(let i=0;i<samples;i++){
-      const signed=(i/(samples-1))*2-1,distNorm=Math.abs(signed);
-      if(distNorm>halfSpread*2)continue;
-      const edgeMask=Math.max(0,Math.min(1,(halfSpread*2-distNorm)/0.16));
-      const u=originU+signed*0.5,pt=aiPointOnRoundedRect(u,W,H,CORNER_R);
-      const w1=Math.sin(u*Math.PI*8-sec*3.5),w2=Math.cos(u*Math.PI*5+sec*2.4),w3=Math.sin(u*Math.PI*14-sec*4.8);
-      const org=Math.max(0,Math.min(1,0.5+0.30*w1+0.20*w2+0.12*w3));
-      const cs=u*1.9-sec*0.40+w2*0.11,rgb=aiSamplePalette(cs);
-      const inward=8+org*42+(1-spillEase)*14;
-      aiDrawBlob(ctx,pt.x+pt.nx*inward,pt.y+pt.ny*inward,46+org*54,rgb,master*edgeMask*(isDark?0.22:0.18));
-      if(i%2===0){
-        const deepIn=34+org*96;
-        aiDrawBlob(ctx,pt.x+pt.nx*deepIn,pt.y+pt.ny*deepIn,94+org*86,aiSamplePalette(cs+0.16),master*edgeMask*(isDark?0.15:0.12));
-      }
-    }
-    // C) 漫过整个屏幕腹地的流动虹彩光幕
-    const washEnv=Math.sin(Math.min(1,p/0.88)*Math.PI);
-    if(washEnv>0.01){
-      for(let c=0;c<6;c++){
-        const cf=c/5;
-        const wx=W*(0.12+0.76*(0.5+0.48*Math.sin(sec*(1.7+cf*0.6)+c*1.9)));
-        const wy=H*(0.94-Math.pow(spillEase,0.75)*(0.18+cf*0.78))+Math.cos(sec*2.5+c*1.5)*42;
-        aiDrawBlob(ctx,wx,wy,115+Math.sin(sec*3.1+c)*36,aiSamplePalette(sec*0.36+cf*0.85),master*washEnv*(isDark?0.16:0.11));
-      }
-    }
-    if(elapsed<TOTAL_MS){aiLiquidRaf=requestAnimationFrame(frame)}
-    else{ctx.clearRect(0,0,W,H);overlay.classList.remove('active');aiLiquidRaf=null}
-  }
-  aiLiquidRaf=requestAnimationFrame(frame);
-  if(onPeak)aiGlowTimers.push(setTimeout(onPeak,1150));
-  if(homeEl)aiGlowTimers.push(setTimeout(function(){homeEl.classList.remove('ai-wave')},1020));
+  homeEl.style.setProperty('--fab-cx',fabX.toFixed(1)+'px');
+  homeEl.style.setProperty('--fab-cy',fabBottomY.toFixed(1)+'px');
+  if(homeWaveTimer!==null){clearTimeout(homeWaveTimer);homeWaveTimer=null}
+  homeEl.classList.remove('ai-wave');void homeEl.offsetWidth;homeEl.classList.add('ai-wave');
+  homeWaveTimer=setTimeout(function(){homeEl.classList.remove('ai-wave');homeWaveTimer=null},1020);
 }
 
 function startHold(e){
@@ -1965,6 +1860,7 @@ function startHold(e){
     if(st.state!=='ok'&&st.state!=='done')return; // 未签到且满足门槛、或当天已签到时可长按；门槛不足不启动
     unlockCheckinAudio(); // 在用户手势里预解锁音频，确保 iOS Safari / 安卓 WebView 能播出音效
     requestGyroPermission(); // v1.00.20：iOS 需在用户手势里请求陀螺仪权限（安卓无需权限，直接监听）
+    requestSpinPermission(); // v1.00.23：iOS 需在用户手势里请求动作权限（安卓无需权限，直接监听）
     if(e&&e.preventDefault)e.preventDefault();
     if(e&&e.target&&e.target.setPointerCapture&&e.pointerId!==undefined){try{e.target.setPointerCapture(e.pointerId)}catch(_e){}}
     holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(0);
@@ -1990,7 +1886,8 @@ function finishHold(){
       checkinSnap=res.snap||null;
     }
     if(checkinSnap)drawCheckinCard(checkinSnap);
-    triggerAppleAIGlow(function(){openCheckinCardModal();refreshHomeSignin()});
+    triggerHomeWave(); // v1.00.23：流光已删，只留主页波动；卡片直接开，不等流光峰值
+    openCheckinCardModal();refreshHomeSignin();
   }catch(e){}
 }
 // 签到背景透明度 / 模糊度（v1.00.15）：只对上传的背景图生效；默认纯色背景时滑杆置灰禁用。
@@ -2033,7 +1930,7 @@ function refreshHomeSignin(){
     const fab=document.getElementById('homeSigninFab');if(!fab)return;
     const nav=document.getElementById('nav');
     const navHidden=nav&&nav.classList&&nav.classList.contains('hidden');
-    if(curPage!=='home'||navHidden){fab.style.display='none';return}
+    if(curPage!=='home'||navHidden||pgBusy){fab.style.display='none';return} // v1.00.23：过渡中（pgBusy）也不显示，只在主页静止时显示
     fab.style.display='';
   }catch(e){}
 }
@@ -2055,6 +1952,7 @@ function openCheckinCardModal(){
     if(checkinSnap)drawCheckinCard(checkinSnap);
     openModal('modalCheckinCard');
     startGyroTilt(); // v1.00.20：卡片打开期间监听陀螺仪，卡片随手机倾斜轻微 3D 倾斜
+    startSpinListening(); // v1.00.23：卡片打开期间监听甩动与滑动，卡片可绕 Y 轴旋转
   }catch(e){}
 }
 function restoreCheckinCanvas(){
@@ -2067,6 +1965,7 @@ function restoreCheckinCanvas(){
 function closeCheckinCardModal(){
   try{closeModal('modalCheckinCard');restoreCheckinCanvas()}catch(e){}
   try{stopGyroTilt()}catch(e){} // v1.00.20：关闭时停止陀螺仪监听并复位倾斜
+  try{stopSpinListening()}catch(e){} // v1.00.23：关闭时停止旋转监听并复位到正面
 }
 function openCheckinBgFromModal(){
   try{closeCheckinCardModal()}catch(e){}
@@ -2192,6 +2091,196 @@ function stopGyroTilt(){
   applyGyroTilt(); // 倾斜复位
 }
 
+
+// ===================== 签到卡片甩动/滑动旋转（v1.00.23） =====================
+// 卡片是一张 3D 正反面卡（正面是签到数据 canvas，背面是 logo/名称/GitHub）。
+// 手机一甩（devicemotion：旋转角速度或加速度 spike）或手指在卡片上滑动（touch
+// 测滑动速度，松手时按速度触发），卡片绕 Y 轴像硬币一样旋转：带惯性、摩擦衰减、
+// 逐渐慢下来直到停，落点取最近的 180° 整数倍（正面或背面都可能，像真硬币一样）；
+// 停在背面时点一下卡片翻回正面。旋转只在卡片弹窗打开期间生效；倾斜在外层
+// .ck-tilt 上、旋转在内层 .ck-flip 上，两者 transform 不互相覆盖；减弱动效时
+// 不旋转。本机无真机，阈值与初速度是合理默认值，需在 Redmi Note 11 上实测手感。
+const SPIN_FRICTION=1.4; // 摩擦系数（/秒，指数衰减）：初速度 v0 转过的总角度约 v0/1.4
+const SPIN_MIN_VEL=60; // 低于该角速度（度/秒）时收尾，吸附到最近的 180° 整数倍
+const SPIN_MAX_VEL=2160; // 初速度上限（度/秒）：2160/1.4 约 1540°，约 4.3 圈
+const SPIN_MIN_START=540; // 初速度下限（度/秒）：540/1.4 约 386°，约 1.1 圈
+const SPIN_SETTLE_MS=180; // 吸附收尾时长
+const SPIN_TAP_MS=400; // 点按翻回正面的时长
+const SPIN_MOTION_RATE=250; // 甩动触发阈值：旋转角速度（度/秒）
+const SPIN_MOTION_ACC=25; // 甩动触发阈值：加速度 spike（m/s²，无角速度时备用）
+const SPIN_MOTION_COOLDOWN=600; // 甩动触发冷却（ms），一次甩动只触发一次
+const SPIN_SWIPE_VEL=0.35; // 滑动触发阈值：松手时横向速度（px/ms）
+const SPIN_SWIPE_MIN_DX=80; // 滑动触发阈值：横向位移（px），速度不够但滑得够远也触发
+let ckSpinAngle=0,ckSpinVel=0,ckSpinRaf=null,ckSpinLastT=0,ckSpinSettled=true;
+let ckSpinListening=false,ckSpinPerm='unknown',ckSpinLastMotion=0;
+let ckSwipeX0=0,ckSwipeT0=0,ckSwipeDx=0,ckSwipeMoved=false,ckTapSuppressUntil=0;
+function ckSpinFlipEl(){return document.getElementById('checkinCardFlip')}
+function ckSpinApply(){
+  const el=ckSpinFlipEl();
+  if(el)el.style.transform='rotateY('+ckSpinAngle.toFixed(2)+'deg)';
+}
+function ckSpinClampVel(v){return Math.max(-SPIN_MAX_VEL,Math.min(SPIN_MAX_VEL,v))}
+function ckSpinSettleTo(target,ms){
+  const el=ckSpinFlipEl();
+  ckSpinAngle=target;ckSpinVel=0;ckSpinSettled=true;
+  if(!el)return;
+  el.style.transition='transform '+ms+'ms ease-out';
+  el.style.transform='rotateY('+target.toFixed(2)+'deg)';
+  setTimeout(function(){if(el)el.style.transition=''},ms+40);
+}
+function ckSpinStep(ts){
+  if(ckSpinRaf===null)return;
+  const dt=Math.min(0.05,Math.max(0.001,(ts-ckSpinLastT)/1000));
+  ckSpinLastT=ts;
+  ckSpinAngle+=ckSpinVel*dt;
+  ckSpinVel*=Math.exp(-SPIN_FRICTION*dt);
+  ckSpinApply();
+  if(Math.abs(ckSpinVel)<SPIN_MIN_VEL){
+    ckSpinRaf=null;
+    ckSpinSettleTo(Math.round(ckSpinAngle/180)*180,SPIN_SETTLE_MS);
+    return;
+  }
+  ckSpinRaf=requestAnimationFrame(ckSpinStep);
+}
+function startSpin(v0){
+  try{
+    if(reduceMotion())return; // 减弱动效时不旋转
+    const modal=document.getElementById('modalCheckinCard');
+    if(!modal||!modal.classList.contains('open'))return; // 只在卡片打开期间生效
+    const el=ckSpinFlipEl();
+    if(!el)return;
+    const v=ckSpinClampVel(v0);
+    if(Math.abs(v)<SPIN_MIN_START)return;
+    if(ckSpinRaf!==null){
+      // 已在转：叠加冲量（重复甩/滑能加速），不重启动画循环
+      ckSpinVel=ckSpinClampVel(ckSpinVel+v);
+      return;
+    }
+    ckSpinVel=v;ckSpinSettled=false;
+    el.style.transition='none';
+    ckSpinLastT=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+    ckSpinRaf=requestAnimationFrame(ckSpinStep);
+  }catch(e){}
+}
+function stopSpin(){
+  try{if(ckSpinRaf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(ckSpinRaf)}catch(e){}
+  ckSpinRaf=null;ckSpinVel=0;ckSpinSettled=true;
+  const el=ckSpinFlipEl();
+  if(el){el.style.transition='';el.style.transform='';}
+  ckSpinAngle=0;
+}
+function requestSpinPermission(){
+  try{
+    if(typeof DeviceMotionEvent==='undefined')return;
+    if(typeof DeviceMotionEvent.requestPermission!=='function')return;
+    if(ckSpinPerm!=='unknown')return;
+    ckSpinPerm='pending';
+    const p=DeviceMotionEvent.requestPermission();
+    if(p&&typeof p.then==='function'){
+      p.then(function(res){ckSpinPerm=(res==='granted')?'granted':'denied'}).catch(function(){ckSpinPerm='denied'});
+    }else{ckSpinPerm='granted'}
+  }catch(e){ckSpinPerm='denied'}
+}
+function onSpinMotion(e){
+  try{
+    if(!ckSpinListening||reduceMotion())return;
+    const now=Date.now();
+    if(now-ckSpinLastMotion<SPIN_MOTION_COOLDOWN)return;
+    let v=0;
+    const rr=e&&e.rotationRate;
+    if(rr&&(typeof rr.alpha==='number'||typeof rr.beta==='number'||typeof rr.gamma==='number')){
+      const ax=Math.abs(rr.alpha||0),bx=Math.abs(rr.beta||0),gx=Math.abs(rr.gamma||0);
+      const mag=Math.max(ax,bx,gx);
+      if(mag<SPIN_MOTION_RATE)return;
+      // 方向取最大分量的符号（甩动方向决定旋转方向）
+      const dom=(gx>=bx&&gx>=ax)?(rr.gamma||0):(bx>=ax?(rr.beta||0):(rr.alpha||0));
+      v=(dom>=0?1:-1)*Math.max(SPIN_MIN_START,Math.min(SPIN_MAX_VEL,mag*1.5));
+    }else{
+      const ac=e&&(e.acceleration||e.accelerationIncludingGravity);
+      if(!ac)return;
+      const mag=Math.sqrt(Math.pow(ac.x||0,2)+Math.pow(ac.y||0,2)+Math.pow(ac.z||0,2));
+      if(mag<SPIN_MOTION_ACC)return;
+      v=Math.max(SPIN_MIN_START,Math.min(SPIN_MAX_VEL,mag*60));
+    }
+    if(!v)return;
+    ckSpinLastMotion=now;
+    startSpin(v);
+  }catch(err){}
+}
+function onSpinTouchStart(e){
+  try{
+    const t=e&&e.changedTouches&&e.changedTouches[0];
+    if(!t)return;
+    ckSwipeX0=t.clientX;ckSwipeT0=Date.now();ckSwipeDx=0;ckSwipeMoved=false;
+  }catch(err){}
+}
+function onSpinTouchMove(e){
+  try{
+    const t=e&&e.changedTouches&&e.changedTouches[0];
+    if(!t)return;
+    ckSwipeDx=t.clientX-ckSwipeX0;
+    if(Math.abs(ckSwipeDx)>10)ckSwipeMoved=true;
+  }catch(err){}
+}
+function onSpinTouchEnd(e){
+  try{
+    const dt=Math.max(1,Date.now()-ckSwipeT0);
+    const vx=ckSwipeDx/dt; // px/ms
+    if(ckSwipeMoved)ckTapSuppressUntil=Date.now()+300; // 刚滑过，300ms 内的点击不算点按翻回
+    if(Math.abs(vx)>=SPIN_SWIPE_VEL||Math.abs(ckSwipeDx)>=SPIN_SWIPE_MIN_DX){
+      const v=ckSpinClampVel(vx*2400);
+      startSpin(Math.abs(v)<SPIN_MIN_START?(v>=0?SPIN_MIN_START:-SPIN_MIN_START):v);
+    }
+    ckSwipeDx=0;ckSwipeMoved=false;
+  }catch(err){}
+}
+function onSpinTap(e){
+  try{
+    if(Date.now()<ckTapSuppressUntil)return; // 刚滑过，不算点按
+    if(!ckSpinSettled||ckSpinRaf!==null)return; // 还在转，不响应点按
+    if(Math.round(ckSpinAngle/180)%2===0)return; // 已在正面，不用翻回
+    const target=Math.round(ckSpinAngle/360)*360; // 最近的正面（0° 的整数倍圈）
+    ckSpinSettleTo(target,SPIN_TAP_MS);
+  }catch(err){}
+}
+function startSpinListening(){
+  try{
+    if(ckSpinListening)return;
+    const scene=document.getElementById('checkinCardScene');
+    const flip=ckSpinFlipEl();
+    if(scene){
+      scene.addEventListener('touchstart',onSpinTouchStart,{passive:true});
+      scene.addEventListener('touchmove',onSpinTouchMove,{passive:true});
+      scene.addEventListener('touchend',onSpinTouchEnd,{passive:true});
+    }
+    if(flip)flip.addEventListener('click',onSpinTap);
+    if(typeof DeviceMotionEvent!=='undefined'){
+      if(typeof DeviceMotionEvent.requestPermission==='function'&&ckSpinPerm!=='granted')return; // 未授权：静默降级（触摸滑动仍可用）
+      if(typeof window.addEventListener==='function'){
+        window.addEventListener('devicemotion',onSpinMotion);
+        ckSpinListening=true;
+      }
+    }
+  }catch(e){}
+}
+function stopSpinListening(){
+  try{
+    const scene=document.getElementById('checkinCardScene');
+    const flip=ckSpinFlipEl();
+    if(scene){
+      scene.removeEventListener('touchstart',onSpinTouchStart);
+      scene.removeEventListener('touchmove',onSpinTouchMove);
+      scene.removeEventListener('touchend',onSpinTouchEnd);
+    }
+    if(flip)flip.removeEventListener('click',onSpinTap);
+    if(ckSpinListening&&typeof window.removeEventListener==='function'){
+      window.removeEventListener('devicemotion',onSpinMotion);
+    }
+  }catch(e){}
+  ckSpinListening=false;
+  stopSpin(); // 停止旋转并复位到正面
+}
+
 // ===================== SETTINGS =====================
 function refreshSet(){
   const stageEl=document.getElementById('settingsStage');
@@ -2232,7 +2321,7 @@ function applyTheme(){
 }
 function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
-document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this){if(this.id==='modalTerms'&&!termsAccepted())return;this.classList.remove('open');if(this.id==='modalCheckinCard'){try{restoreCheckinCanvas()}catch(_e){}try{stopGyroTilt()}catch(_e2){}}}}));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',function(e){if(e.target===this){if(this.id==='modalTerms'&&!termsAccepted())return;this.classList.remove('open');if(this.id==='modalCheckinCard'){try{restoreCheckinCanvas()}catch(_e){}try{stopGyroTilt()}catch(_e2){}try{stopSpinListening()}catch(_e3){}}}}));
 const STAGES=['中考','高考','四级','六级','考研'];
 function buildStageOpts(){
   let box=document.getElementById('stageOpts');
@@ -2526,76 +2615,222 @@ function enterLearning(kind,btn){
     else beginReview(list);
   });
 }
+/* v1.00.23：FLIP 克隆放大过渡——前进/复习页像 iOS 打开应用一样展开，取代一镜到底
+   （clip-path 展开 + 幽灵克隆 + 主页退景；一镜到底在 1.00.21 真机上还留过返回糊页 bug）。
+   做法：动画一个简化的固定定位克隆（背景 + 标题，别无他物），绝对不动画真实卡片
+   本身（旧的卡片放大就是动画真实的重布局页面，卡）；只用 transform + opacity
+   （GPU 合成属性），不要 blur、不要 clip-path、不要 box-shadow 动画、不要布局属性。
+   更自然的细节：
+   - 克隆从卡片矩形放大到整页，圆角用椭圆半径换算（14/sx px / 14/sy px），随放大收到 0；
+   - 主页微微后退（scale 0.97 + 淡出），给纵深感；
+   - 里页内容比克隆稍晚一点点落位（延迟 80ms、淡入上滑 300ms），克隆到终点时正好接住；
+   - 克隆在最后 120ms 淡出，把画面无缝交给已就位的里页（不闪、不跳）；
+   - 标题是独立的固定定位元素，入场时在卡片位置快速淡出、退场时在卡片位置淡入，
+     不跟克隆一起缩放变形；
+   - 退出是进入的精确反向：克隆缩回卡片、主页 scale 回 1 + 淡入。
+   收尾沿用 1.00.22 的教训：主定时器 dur+40 + 兜底定时器 dur+800 共用幂等收尾，
+   收尾时 clone.remove() + title.remove() 并清掉全部内联过渡样式，退出时也清，
+   退出后旧页必须可靠隐藏。
+   只改前进（pageFlash）与复习（pageLearn），其他页不动；减弱动效时直接切页；
+   量不到卡片矩形时也直接切页。btn 参数：调用方传的卡片按钮，用来量卡片矩形与取标题。 */
+const FLIP_DUR=380; // FLIP 克隆放大时长（350–400ms）
+const FLIP_EASE='cubic-bezier(.22,1,.36,1)'; // 与 --ease-out 同值，iOS 风格 ease-out
+const FLIP_CONTENT_DELAY=80; // 里页内容比克隆晚 80ms 落位
+const FLIP_CONTENT_DUR=300; // 里页内容淡入上滑时长
+const FLIP_FADE_TAIL=120; // 克隆在最后 120ms 淡出，把画面交给里页
+const FLIP_HOME_SCALE=0.97; // 主页后退到的缩放
+function flipCardLabel(btn){
+  try{
+    const lab=btn&&btn.querySelector?btn.querySelector('.btn-label'):null;
+    if(lab&&lab.textContent&&lab.textContent.trim())return lab.textContent.trim();
+  }catch(e){}
+  try{
+    if(btn&&btn.dataset&&btn.dataset.entry==='review')return '复习';
+  }catch(e){}
+  return '前进';
+}
+function flipMakeClone(cardRect,pageRect,label){
+  const clone=document.createElement('div');
+  clone.classList.add('flip-clone');
+  clone.style.left=pageRect.left+'px';
+  clone.style.top=pageRect.top+'px';
+  clone.style.width=pageRect.width+'px';
+  clone.style.height=pageRect.height+'px';
+  const title=document.createElement('div');
+  title.classList.add('flip-clone-title');
+  title.textContent=label;
+  title.style.left=(cardRect.left+cardRect.width/2)+'px';
+  title.style.top=(cardRect.top+cardRect.height/2)+'px';
+  document.body.appendChild(clone);
+  document.body.appendChild(title);
+  return {clone:clone,title:title};
+}
+function flipRects(btn,pageEl){
+  // 两次 getBoundingClientRect 集中读（读完再写，避免布局抖动）；量不到有效矩形返回 null
+  const card=btn.getBoundingClientRect();
+  const page=pageEl.getBoundingClientRect();
+  if(!card||!page||card.width<=0||card.height<=0||page.width<=0||page.height<=0)return null;
+  const sx=card.width/page.width,sy=card.height/page.height;
+  return {card:card,page:page,sx:sx,sy:sy,
+    from:'translate('+(card.left-page.left)+'px,'+(card.top-page.top)+'px) scale('+sx+','+sy+')',
+    to:'translate(0px,0px) scale(1,1)',
+    radiusFrom:(14/sx).toFixed(1)+'px / '+(14/sy).toFixed(1)+'px'};
+}
+function flipClearInline(el){
+  if(!el)return;
+  el.style.transform='';el.style.transformOrigin='';el.style.borderRadius='';
+  el.style.opacity='';el.style.transition='';el.style.pointerEvents='';
+  el.style.willChange='';el.style.clipPath='';
+}
 function runEntryTransition(btn,pageEl,homeEl,render){
   const rm=reduceMotion();
-  const vw=window.innerWidth||360,vh=window.innerHeight||640;
-  const br=(btn&&btn.getBoundingClientRect)?btn.getBoundingClientRect():null;
-  const hasRect=!!(br&&br.width>0&&br.height>0);
-  const bLeft=hasRect?Math.max(0,br.left):34;
-  const bTop=hasRect?Math.max(0,br.top):vh*0.28;
-  const bRight=hasRect?Math.max(0,vw-(br.left+br.width)):34;
-  const bBottom=hasRect?Math.max(0,vh-(br.top+br.height)):vh*0.52;
-  const dur=rm?60:500;
-
+  const dur=rm?0:FLIP_DUR;
+  // 先量矩形（集中读），再写页面（render 与 class 变动都可能触发布局）
+  const rects=(!rm&&btn&&pageEl)?flipRects(btn,pageEl):null;
   pageEl.classList.remove('page-in','page-out','enter-page');
   pageEl.classList.add('active');
   pageEl.scrollTop=0;
   try{render()}catch(e){console.error('enter render failed',e)}
-
-  if(rm){
-    if(homeEl)homeEl.classList.remove('active','ios-recessed','home-leaving');
-    entryBusy=false;pgBusy=false;return;
+  if(rm||!rects){
+    // 减弱动效，或量不到卡片/页面矩形：直接切页，不写内联过渡样式
+    if(homeEl)homeEl.classList.remove('active','home-leaving');
+    entryBusy=false;pgBusy=false;refreshHomeSignin();
+    return;
   }
-
-  let clone=null;
-  if(btn&&hasRect){
-    clone=document.createElement('div');
-    clone.className='ios-ghost-clone';
-    clone.innerHTML=btn.innerHTML;
-    clone.style.left=br.left+'px';
-    clone.style.top=br.top+'px';
-    clone.style.width=br.width+'px';
-    clone.style.height=br.height+'px';
-    document.body.appendChild(clone);
-    btn.classList.add('ios-hidden-origin');
-  }
-
+  const parts=flipMakeClone(rects.card,rects.page,flipCardLabel(btn));
+  const clone=parts.clone,title=parts.title;
+  // 初始态：克隆缩在卡片上（圆角 14px），标题在卡片中央；主页不动、里页透明且下沉 10px
+  clone.style.transition='none';
+  clone.style.transform=rects.from;
+  clone.style.borderRadius=rects.radiusFrom;
+  clone.style.opacity='1';
+  title.style.transition='none';
+  title.style.opacity='1';
   pageEl.style.transition='none';
-  pageEl.style.clipPath='inset('+bTop+'px '+bRight+'px '+bBottom+'px '+bLeft+'px round 18px)';
-  pageEl.style.opacity='1'; // v1.00.22：finishEntry 收尾时必须清掉，否则单词页摘 active 后仍盖在主页上
-  void pageEl.offsetWidth;
-
+  pageEl.style.opacity='0';
+  pageEl.style.transform='translateY(10px)';
+  pageEl.style.pointerEvents='none';
+  pageEl.style.willChange='transform,opacity';
+  if(homeEl){
+    homeEl.style.transition='none';
+    homeEl.style.opacity='1';
+    homeEl.style.transform='scale(1)';
+    homeEl.style.transformOrigin='50% 50%';
+    homeEl.style.pointerEvents='none';
+    homeEl.style.willChange='transform,opacity';
+  }
+  void clone.offsetWidth;
   nextFrame(function(){
-    if(homeEl)homeEl.classList.add('ios-recessed');
-    pageEl.style.transition='clip-path '+dur+'ms cubic-bezier(.22,1,.32,1)';
-    pageEl.style.clipPath='inset(0px 0px 0px 0px round 0px)';
-    if(clone){
-      const tx=(vw/2)-(br.left+br.width/2);
-      const ty=(vh*0.32)-(br.top+br.height/2);
-      clone.style.transition='transform '+Math.round(dur*0.62)+'ms cubic-bezier(.22,1,.32,1),opacity '+Math.round(dur*0.34)+'ms ease';
-      clone.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale(1.2)';
-      clone.style.opacity='0';
+    // 克隆放大到整页、圆角收到 0，最后 120ms 淡出交给里页；标题先淡出
+    clone.style.transition='transform '+dur+'ms '+FLIP_EASE+',border-radius '+dur+'ms '+FLIP_EASE+',opacity '+FLIP_FADE_TAIL+'ms ease '+(dur-FLIP_FADE_TAIL)+'ms';
+    clone.style.transform=rects.to;
+    clone.style.borderRadius='0px / 0px';
+    clone.style.opacity='0';
+    title.style.transition='opacity 140ms ease';
+    title.style.opacity='0';
+    // 主页微微后退（scale 0.97 + 淡出）
+    if(homeEl){
+      homeEl.style.transition='transform '+dur+'ms '+FLIP_EASE+',opacity '+dur+'ms '+FLIP_EASE;
+      homeEl.style.transform='scale('+FLIP_HOME_SCALE+')';
+      homeEl.style.opacity='0';
     }
+    // 里页内容晚 80ms 落位：淡入 + 上滑，克隆到终点时正好接住
+    pageEl.style.transition='transform '+FLIP_CONTENT_DUR+'ms '+FLIP_EASE+' '+FLIP_CONTENT_DELAY+'ms,opacity '+FLIP_CONTENT_DUR+'ms '+FLIP_EASE+' '+FLIP_CONTENT_DELAY+'ms';
+    pageEl.style.transform='translateY(0px)';
+    pageEl.style.opacity='1';
   });
-
-  /* v1.00.22：收尾必须清掉入场时写的内联 opacity——只清 clipPath/transition
-     不清 opacity 时，单词页摘掉 active 后仍被内联 opacity:1 盖在主页上
-     （1.00.21 真机 bug：看完单词返回后单词内容糊在主页）。finishEntry 幂等，
-     主定时器与兜底定时器共用；兜底定时器防主定时器被打断/节流。 */
   let entryDone=false;
   const finishEntry=function(){
     if(entryDone)return;
     entryDone=true;
-    if(clone)clone.remove();
-    if(btn)btn.classList.remove('ios-hidden-origin');
-    pageEl.style.clipPath='';
-    pageEl.style.transition='';
-    pageEl.style.opacity='';
-    if(homeEl)homeEl.classList.remove('active','ios-recessed','home-leaving');
-    entryBusy=false;pgBusy=false;
+    clone.remove();
+    title.remove();
+    flipClearInline(pageEl);
+    if(homeEl){flipClearInline(homeEl);homeEl.classList.remove('active','home-leaving');}
+    entryBusy=false;pgBusy=false;refreshHomeSignin();
   };
   setTimeout(finishEntry,dur+40);
   setTimeout(finishEntry,dur+800); // 兜底：主定时器被打断/节流时强制收尾
+}
+function runExitTransition(pageEl,homeEl,btn,done){
+  const rm=reduceMotion();
+  const dur=rm?0:FLIP_DUR;
+  if(rm){
+    if(homeEl){homeEl.classList.remove('page-in','page-out');homeEl.classList.add('active');}
+    pageEl.classList.remove('active','page-in','page-out');
+    flipClearInline(pageEl);
+    if(homeEl)flipClearInline(homeEl);
+    if(done)done();
+    refreshHomeSignin();
+    return;
+  }
+  // 先量矩形（集中读），再写页面
+  const rects=(btn&&pageEl)?flipRects(btn,pageEl):null;
+  if(!rects){
+    // 量不到卡片矩形：直接切页（与减弱动效同路），不写内联过渡样式
+    if(homeEl){homeEl.classList.remove('page-in','page-out');homeEl.classList.add('active');}
+    pageEl.classList.remove('active','page-in','page-out');
+    flipClearInline(pageEl);
+    if(homeEl)flipClearInline(homeEl);
+    if(done)done();
+    refreshHomeSignin();
+    return;
+  }
+  const parts=flipMakeClone(rects.card,rects.page,flipCardLabel(btn));
+  const clone=parts.clone,title=parts.title;
+  // 初始态：克隆满屏透明（盖在里页上），标题透明；主页在下面 scale 0.97 透明就位；里页正常显示
+  clone.style.transition='none';
+  clone.style.transform=rects.to;
+  clone.style.borderRadius='0px / 0px';
+  clone.style.opacity='0';
+  title.style.transition='none';
+  title.style.opacity='0';
+  if(homeEl){
+    homeEl.classList.remove('page-in','page-out','home-leaving');
+    homeEl.classList.add('active');
+    homeEl.style.transition='none';
+    homeEl.style.opacity='0';
+    homeEl.style.transform='scale('+FLIP_HOME_SCALE+')';
+    homeEl.style.transformOrigin='50% 50%';
+    homeEl.style.pointerEvents='none';
+    homeEl.style.willChange='transform,opacity';
+  }
+  pageEl.style.transition='none';
+  pageEl.style.opacity='1';
+  pageEl.style.pointerEvents='none';
+  void clone.offsetWidth;
+  nextFrame(function(){
+    // 克隆淡入盖住里页，同时缩回卡片、圆角回到 14px；标题在落点时淡入
+    clone.style.transition='transform '+dur+'ms '+FLIP_EASE+',border-radius '+dur+'ms '+FLIP_EASE+',opacity '+FLIP_FADE_TAIL+'ms ease';
+    clone.style.transform=rects.from;
+    clone.style.borderRadius=rects.radiusFrom;
+    clone.style.opacity='1';
+    title.style.transition='opacity 140ms ease '+(dur-140)+'ms';
+    title.style.opacity='1';
+    // 主页滑回（scale 回 1 + 淡入）
+    if(homeEl){
+      homeEl.style.transition='transform '+dur+'ms '+FLIP_EASE+',opacity '+dur+'ms '+FLIP_EASE;
+      homeEl.style.transform='scale(1)';
+      homeEl.style.opacity='1';
+    }
+    // 里页在克隆下面快速淡出
+    pageEl.style.transition='opacity 140ms ease';
+    pageEl.style.opacity='0';
+  });
+  let exitDone=false;
+  const finishExit=function(){
+    if(exitDone)return;
+    exitDone=true;
+    clone.remove();
+    title.remove();
+    pageEl.classList.remove('active','page-in','page-out');
+    flipClearInline(pageEl);
+    if(homeEl)flipClearInline(homeEl);
+    if(done)done();
+    refreshHomeSignin();
+  };
+  setTimeout(finishExit,dur+40);
+  setTimeout(finishExit,dur+800); // 兜底：主定时器被打断/节流时强制收尾
 }
 
 // ===================== 浏览（前进 / 温故） =====================
@@ -3147,7 +3382,7 @@ function exitLearn(){
     switchPage(document.querySelector('.page.active'),'pageMissed');
   }else{
     curPage='home';showNav(true);setNavActive('home');
-    switchPage(document.querySelector('.page.active'),'pageHome');
+    runExitTransition(document.querySelector('.page.active'),document.getElementById('pageHome'),document.querySelector('[data-entry="review"]'),function(){pgBusy=false;scheduleDock();});
     refreshHome();refreshProf();
   }
 }
@@ -3396,14 +3631,14 @@ window.__bcz={
   flashNext:flashNext,flashPrev:flashPrev,beginFlash:beginFlash,beginForward:beginForward,beginLearned:beginLearned,
   beginStudy:beginStudy,accrueStudy:accrueStudy,endStudy:endStudy,
   get session(){return sess},MT:MT,STAGES:STAGES,
-  PAGE_OUT:PAGE_OUT,PAGE_IN:PAGE_IN,WORD_OUT:WORD_OUT,WORD_IN:WORD_IN,ZOOM_IN:ZOOM_IN,
+  PAGE_OUT:PAGE_OUT,PAGE_IN:PAGE_IN,WORD_OUT:WORD_OUT,WORD_IN:WORD_IN,
   get fwd(){return fwd},get rev(){return rev},get curPage(){return curPage},
   beginReview:beginReview,startRetry:startRetry,startRetryAll:startRetryAll,submitAnswer:submitAnswer,advance:advance,exitLearn:exitLearn,
   typeChar:typeChar,delChar:delChar,openGapPage:openGapPage,closeGapPage:closeGapPage,
   openCheckin:openCheckin,closeCheckin:closeCheckin,drawCheckinCard:drawCheckinCard,saveCheckinCard:saveCheckinCard,checkinStatus:checkinStatus,recordCheckin:recordCheckin,todayFwdCount:todayFwdCount,totalLearned:totalLearned,totalDays:totalDays,
   openAnnounceModal:openAnnounceModal,maybeShowAnnounce:maybeShowAnnounce,startHold:startHold,cancelHold:cancelHold,finishHold:finishHold,updateHoldProgress:updateHoldProgress,checkinBgOpacity:checkinBgOpacity,checkinBgBlur:checkinBgBlur,refreshCheckinBgTune:refreshCheckinBgTune,
   fetchRemoteAnnounce:fetchRemoteAnnounce,applyRemoteAnnounce:applyRemoteAnnounce,isValidAnnounce:isValidAnnounce,
-  refreshHomeSignin:refreshHomeSignin,onHomeSigninTap:onHomeSigninTap,openCheckinCardModal:openCheckinCardModal,closeCheckinCardModal:closeCheckinCardModal,restoreCheckinCanvas:restoreCheckinCanvas,openCheckinBgFromModal:openCheckinBgFromModal,startGyroTilt:startGyroTilt,stopGyroTilt:stopGyroTilt,onGyroTilt:onGyroTilt,applyGyroTilt:applyGyroTilt,requestGyroPermission:requestGyroPermission,
+  refreshHomeSignin:refreshHomeSignin,onHomeSigninTap:onHomeSigninTap,openCheckinCardModal:openCheckinCardModal,closeCheckinCardModal:closeCheckinCardModal,restoreCheckinCanvas:restoreCheckinCanvas,openCheckinBgFromModal:openCheckinBgFromModal,startGyroTilt:startGyroTilt,stopGyroTilt:stopGyroTilt,onGyroTilt:onGyroTilt,applyGyroTilt:applyGyroTilt,requestGyroPermission:requestGyroPermission,startSpin:startSpin,stopSpin:stopSpin,onSpinMotion:onSpinMotion,requestSpinPermission:requestSpinPermission,startSpinListening:startSpinListening,stopSpinListening:stopSpinListening,onSpinTap:onSpinTap,
   openMissedPage:openMissedPage,closeMissedPage:closeMissedPage,openLearned:openLearned,
   renderMissed:renderMissed,refreshGap:refreshGap,missedList:missedList,markMissed:markMissed,clearMissed:clearMissed,markWord:markWord,
   get fwdSub(){return document.getElementById('flashNextSub')},
