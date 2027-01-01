@@ -1042,7 +1042,7 @@ img{max-width:100%;display:block}
     <div class="set-group">
       <h3>版本</h3>
       <div class="set-card">
-        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.21</span></div>
+        <div class="set-row"><span class="sl">当前版本</span><span class="sv" id="aboutVer">1.00.22</span></div>
         <div class="set-row" onclick="checkForUpdate(true)"><span class="sl">检查更新</span><span class="sv"><span class="arrow">›</span></span></div>
       </div>
     </div>
@@ -1213,7 +1213,7 @@ img{max-width:100%;display:block}
 <script>
 // ===================== STATE =====================
 const K='bcz_data';
-window.BUBAIBEI_VERSION='1.00.21'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
+window.BUBAIBEI_VERSION='1.00.22'; // 本次发版的内嵌版本号（启动时与 version.json 远端版本比对；发版时同步改）
 function defS(){return{stage:'中考',learned:{},today:{},time:{},theme:'light',nick:'',avatar:'',missed:{},haptic:true,rev:{},checkin:null,checkinBg:'',hapticLevel:'strong',termsAccepted:'',ignoredUpdate:'',announceShownDate:'',announceId:'',checkinBgOpacity:100,checkinBgBlur:0}}
 let S=loadS();
 function loadS(){
@@ -1319,7 +1319,7 @@ function switchPage(prevEl,nwId){
     prev.classList.remove('page-in','page-out','home-leaving');
     void prev.offsetWidth;
     prev.classList.add('page-out');
-    setTimeout(function(){prev.classList.remove('active','page-out');reveal()},outMs);
+    setTimeout(function(){prev.classList.remove('active','page-out');prev.style.opacity='';prev.style.clipPath='';prev.style.transition='';reveal()},outMs); // v1.00.22：退出时清掉入场过渡残留的内联样式，否则单词页摘 active 后仍被内联 opacity:1 盖在主页上
   }else{
     reveal();
   }
@@ -2562,7 +2562,7 @@ function runEntryTransition(btn,pageEl,homeEl,render){
 
   pageEl.style.transition='none';
   pageEl.style.clipPath='inset('+bTop+'px '+bRight+'px '+bBottom+'px '+bLeft+'px round 18px)';
-  pageEl.style.opacity='1';
+  pageEl.style.opacity='1'; // v1.00.22：finishEntry 收尾时必须清掉，否则单词页摘 active 后仍盖在主页上
   void pageEl.offsetWidth;
 
   nextFrame(function(){
@@ -2578,14 +2578,24 @@ function runEntryTransition(btn,pageEl,homeEl,render){
     }
   });
 
-  setTimeout(function(){
+  /* v1.00.22：收尾必须清掉入场时写的内联 opacity——只清 clipPath/transition
+     不清 opacity 时，单词页摘掉 active 后仍被内联 opacity:1 盖在主页上
+     （1.00.21 真机 bug：看完单词返回后单词内容糊在主页）。finishEntry 幂等，
+     主定时器与兜底定时器共用；兜底定时器防主定时器被打断/节流。 */
+  let entryDone=false;
+  const finishEntry=function(){
+    if(entryDone)return;
+    entryDone=true;
     if(clone)clone.remove();
     if(btn)btn.classList.remove('ios-hidden-origin');
     pageEl.style.clipPath='';
     pageEl.style.transition='';
+    pageEl.style.opacity='';
     if(homeEl)homeEl.classList.remove('active','ios-recessed','home-leaving');
     entryBusy=false;pgBusy=false;
-  },dur+40);
+  };
+  setTimeout(finishEntry,dur+40);
+  setTimeout(finishEntry,dur+800); // 兜底：主定时器被打断/节流时强制收尾
 }
 
 // ===================== 浏览（前进 / 温故） =====================
