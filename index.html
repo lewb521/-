@@ -694,6 +694,7 @@ img{max-width:100%;display:block}
   border-radius:28px;
   pointer-events:none;
 }
+.page.ios-exiting{pointer-events:none;will-change:clip-path,opacity,filter}
 [data-theme="dark"] #pageHome.ios-recessed{
   filter:blur(9px) brightness(.68);
 }
@@ -726,6 +727,7 @@ img{max-width:100%;display:block}
   transform-origin:var(--fab-cx,84%) var(--fab-cy,68%);
   animation:aiPageBounce 980ms cubic-bezier(.22,1,.36,1) both;
 }
+.hs-fab.hold-ready{animation:none;transform:scale(.88);filter:brightness(1.12)}
 #pageHome.ai-wave .home-top,
 #pageHome.ai-wave .home-actions,
 #pageHome.ai-wave .home-stats,
@@ -1362,8 +1364,8 @@ function exitFlash(){
     switchPage(document.querySelector('.page.active'),'pageGap');
   }else{
     curPage='home';showNav(true);setNavActive('home');
-    switchPage(document.querySelector('.page.active'),'pageHome');
     refreshHome();refreshProf();
+    runExitTransition(document.querySelector('.page.active'),document.querySelector('[data-entry="forward"]'));
   }
 }
 
@@ -1823,17 +1825,22 @@ function maybeShowAnnounce(){
 // 不重复记签到，直接弹出签到卡片。
 // iOS / 鸿蒙去震动后 buzz 为空操作。
 const HOLD_TICK_DELAYS=[300,250,210,170,140,110,90,80,70,50,30],HOLD_TICK_BUZZ=15,HOLD_FINAL_BUZZ=180;
-let holdTimer=null,holdTicks=0,holdProgress=0,holdStep=0;
+let holdTimer=null,holdTicks=0,holdProgress=0,holdStep=0,holdReady=false,holdJustFinished=false;
 function updateHoldProgress(p){
   // v1.00.19：长按不显示任何进度指示，只记内部进度（无进度环可更新）
   holdProgress=Math.max(0,Math.min(1,p||0));
 }
 function holdStopTimer(){if(holdTimer){try{clearTimeout(holdTimer)}catch(e){}holdTimer=null}}
 function holdTick(){
-  // 震动越来越急促：按 HOLD_TICK_DELAYS 递减间隔逐个触发，11 段走完（1500ms）即按满
+  // 蓄力完成只进入“可释放”状态；必须等用户松手才签到并展示卡片。
   try{
     holdStep++;
-    if(holdStep>=HOLD_TICK_DELAYS.length){finishHold();return}
+    if(holdStep>=HOLD_TICK_DELAYS.length){
+      holdReady=true;holdTimer=null;updateHoldProgress(1);
+      const fab=document.getElementById('homeSigninFab');
+      if(fab)fab.classList.add('hold-ready');
+      return;
+    }
     holdTicks++;
     updateHoldProgress(holdTicks/(HOLD_TICK_DELAYS.length-1));
     buzz(HOLD_TICK_BUZZ);
@@ -1903,26 +1910,32 @@ function triggerHomeWave(){
 function startHold(e){
   try{
     const st=checkinStatus();
-    if(st.state!=='ok'&&st.state!=='done')return; // 未签到且满足门槛、或当天已签到时可长按；门槛不足不启动
-    unlockCheckinAudio(); // 在用户手势里预解锁音频，确保 iOS Safari / 安卓 WebView 能播出音效
-    requestGyroPermission(); // v1.00.20：iOS 需在用户手势里请求陀螺仪权限（安卓无需权限，直接监听）
-    requestSpinPermission(); // v1.00.23：iOS 需在用户手势里请求动作权限（安卓无需权限，直接监听）
+    if(st.state!=='ok'&&st.state!=='done')return;
+    unlockCheckinAudio();
+    requestGyroPermission();
+    requestSpinPermission();
     if(e&&e.preventDefault)e.preventDefault();
     if(e&&e.target&&e.target.setPointerCapture&&e.pointerId!==undefined){try{e.target.setPointerCapture(e.pointerId)}catch(_e){}}
-    holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(0);
-    const fab=document.getElementById('homeSigninFab');if(fab)fab.classList.add('holding');
+    holdStopTimer();holdTicks=0;holdStep=0;holdReady=false;updateHoldProgress(0);
+    const fab=document.getElementById('homeSigninFab');
+    if(fab){fab.classList.remove('hold-ready');fab.classList.add('holding')}
     holdTimer=setTimeout(holdTick,HOLD_TICK_DELAYS[0]);
   }catch(err){cancelHold()}
 }
 function cancelHold(){
-  holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(0); // 中途松开：计时取消，不签到
-  const fab=document.getElementById('homeSigninFab');if(fab)fab.classList.remove('holding');
+  if(holdReady){finishHold();return}
+  holdStopTimer();holdTicks=0;holdStep=0;holdReady=false;updateHoldProgress(0);
+  const fab=document.getElementById('homeSigninFab');
+  if(fab)fab.classList.remove('holding','hold-ready');
 }
 function finishHold(){
-  holdStopTimer();holdTicks=0;holdStep=0;updateHoldProgress(1);
-  const fab=document.getElementById('homeSigninFab');if(fab)fab.classList.remove('holding');
-  try{buzz(HOLD_FINAL_BUZZ)}catch(e){} // 最后一次特别大的震动
-  try{playCheckinDoubleLowSound()}catch(e){} // 音效 E · 双段沉响
+  holdStopTimer();holdTicks=0;holdStep=0;holdReady=false;updateHoldProgress(1);
+  const fab=document.getElementById('homeSigninFab');
+  if(fab)fab.classList.remove('holding','hold-ready');
+  holdJustFinished=true;
+  setTimeout(function(){holdJustFinished=false},1300);
+  try{buzz(HOLD_FINAL_BUZZ)}catch(e){}
+  try{playCheckinDoubleLowSound()}catch(e){}
   try{
     const st=checkinStatus();
     if(st.state==='done'){
@@ -1932,8 +1945,12 @@ function finishHold(){
       checkinSnap=res.snap||null;
     }
     if(checkinSnap)drawCheckinCard(checkinSnap);
-    triggerHomeWave(); // v1.00.23：流光已删，只留主页波动；卡片直接开，不等流光峰值
-    openCheckinCardModal();refreshHomeSignin();
+    triggerHomeWave();
+    refreshHomeSignin();
+    // 先完整呈现主页波动，再打开签到卡片。
+    setTimeout(function(){
+      if(checkinSnap&&curPage==='home')openCheckinCardModal();
+    },760);
   }catch(e){}
 }
 // 签到背景透明度 / 模糊度（v1.00.15）：只对上传的背景图生效；默认纯色背景时滑杆置灰禁用。
@@ -1982,6 +1999,7 @@ function refreshHomeSignin(){
 }
 function onHomeSigninTap(){
   try{
+    if(holdJustFinished)return;
     const m=document.getElementById('modalCheckinCard');
     if(m&&m.classList&&m.classList.contains('open'))return; // 卡片弹窗正开着，不重复打开
     const st=checkinStatus();
@@ -2084,7 +2102,7 @@ async function fetchRemoteAnnounce(){
 // 卡片正常使用。卡片关闭时停止监听并把倾斜复位，不持续耗电、不留残留状态。
 // 缩放进场动画（ckCardPop）在外层 .modal-inner 上，倾斜在内层 .ck-tilt 上，
 // 两者 transform 不互相覆盖；倾斜不影响卡片里的按钮点按。
-const GYRO_MAX_TILT=6,GYRO_SENS=0.2,GYRO_DEADZONE=0.5;
+const GYRO_MAX_TILT=9,GYRO_SENS=0.42,GYRO_DEADZONE=0.25;
 let gyroBase=null,gyroListening=false,gyroPerm='unknown',gyroTiltX=0,gyroTiltY=0;
 function gyroClamp(v){return Math.max(-GYRO_MAX_TILT,Math.min(GYRO_MAX_TILT,v))}
 function requestGyroPermission(){
@@ -2794,6 +2812,48 @@ function enterLearning(kind,btn){
     else beginReview(list);
   });
 }
+function runExitTransition(pageEl,homeBtn){
+  const homeEl=document.getElementById('pageHome');
+  if(!pageEl||!homeEl){pgBusy=false;return}
+  const rm=reduceMotion();
+  const finish=function(){
+    pageEl.classList.remove('active','ios-exiting');
+    pageEl.style.clipPath='';
+    pageEl.style.transition='';
+    pageEl.style.opacity='';
+    pageEl.style.filter='';
+    homeEl.classList.remove('ios-recessed');
+    pgBusy=false;
+    refreshHomeSignin();
+    scheduleDock();
+  };
+  homeEl.classList.add('active','ios-recessed');
+  if(rm){finish();return}
+  const vw=window.innerWidth||360,vh=window.innerHeight||640;
+  const br=homeBtn&&homeBtn.getBoundingClientRect?homeBtn.getBoundingClientRect():null;
+  const hasRect=!!(br&&br.width>0&&br.height>0);
+  const left=hasRect?Math.max(0,br.left):vw*.08;
+  const top=hasRect?Math.max(0,br.top):vh*.3;
+  const right=hasRect?Math.max(0,vw-br.right):vw*.08;
+  const bottom=hasRect?Math.max(0,vh-br.bottom):vh*.58;
+  pageEl.classList.add('ios-exiting');
+  pageEl.style.transition='none';
+  pageEl.style.clipPath='inset(0 0 0 0 round 0px)';
+  pageEl.style.opacity='1';
+  pageEl.style.filter='blur(0px)';
+  void pageEl.offsetWidth;
+  nextFrame(function(){
+    homeEl.classList.remove('ios-recessed');
+    pageEl.style.transition='clip-path 440ms cubic-bezier(.22,1,.36,1),opacity 360ms ease,filter 360ms ease';
+    pageEl.style.clipPath='inset('+top+'px '+right+'px '+bottom+'px '+left+'px round 22px)';
+    pageEl.style.opacity='0';
+    pageEl.style.filter='blur(8px)';
+  });
+  let done=false;
+  const settle=function(){if(done)return;done=true;finish()};
+  setTimeout(settle,490);
+  setTimeout(settle,1000);
+}
 function runEntryTransition(btn,pageEl,homeEl,render){
   const rm=reduceMotion();
   const vw=window.innerWidth||360,vh=window.innerHeight||640;
@@ -3415,8 +3475,8 @@ function exitLearn(){
     switchPage(document.querySelector('.page.active'),'pageMissed');
   }else{
     curPage='home';showNav(true);setNavActive('home');
-    switchPage(document.querySelector('.page.active'),'pageHome');
     refreshHome();refreshProf();
+    runExitTransition(document.querySelector('.page.active'),document.querySelector('[data-entry="review"]'));
   }
 }
 function bindKbd(){
